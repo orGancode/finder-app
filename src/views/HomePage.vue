@@ -149,19 +149,8 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
   position: relative;
-}
-
-.action-btn:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-}
-
-.action-btn:active {
-  transform: translateY(-2px);
 }
 
 .action-btn .icon {
@@ -182,14 +171,6 @@ onMounted(() => {
   z-index: 1;
 }
 
-.find-btn:hover .label {
-  color: #667eea;
-}
-
-.add-btn:hover .label {
-  color: #764ba2;
-}
-
 .data-management {
   display: flex;
   gap: 1rem;
@@ -203,17 +184,10 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.2);
   color: white;
   font-size: 0.95rem;
-  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  transition: all 0.3s ease;
   backdrop-filter: blur(10px);
-}
-
-.data-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: translateY(-2px);
 }
 
 .data-btn .icon {

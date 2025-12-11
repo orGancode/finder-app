@@ -11,10 +11,31 @@
     <div class="edit-content">
       <form class="edit-form" @submit.prevent="handleSubmit">
         <!-- 物品图片预览 -->
-        <div class="image-preview">
-          <span class="placeholder-icon">📦</span>
-          <p class="image-hint">暂不支持上传图片</p>
+        <div class="image-preview" @click="triggerFileInput">
+          <img v-if="formData.image" :src="formData.image" alt="物品图片" class="preview-image" />
+          <div v-else class="placeholder-content">
+            <span class="placeholder-icon">📦</span>
+            <p class="image-hint">点击上传图片</p>
+          </div>
+          <input
+            ref="fileInput"
+            type="file"
+            accept="image/*"
+            style="display: none"
+            @change="handleImageUpload"
+          />
+          <button
+            v-if="formData.image"
+            type="button"
+            class="remove-image-btn"
+            @click.stop="removeImage"
+          >
+            删除图片
+          </button>
         </div>
+        <p v-if="uploadStatus" class="upload-status" :class="{ error: uploadError }">
+          {{ uploadStatus }}
+        </p>
 
         <!-- 表单字段 -->
         <div class="form-section">
@@ -78,16 +99,21 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getItemById, addItem, updateItem } from '../utils/storage'
+import { compressImage } from '../utils/imageHelper'
 
 const router = useRouter()
 const route = useRoute()
+const fileInput = ref(null)
+const uploadStatus = ref('')
+const uploadError = ref(false)
 
 const isEditMode = computed(() => !!route.params.id)
 
 const formData = reactive({
   name: '',
   location: '',
-  note: ''
+  note: '',
+  image: ''
 })
 
 const errors = reactive({
@@ -104,10 +130,63 @@ const loadItem = () => {
       formData.name = item.name || ''
       formData.location = item.location || ''
       formData.note = item.note || ''
+      formData.image = item.image || ''
     } else {
       alert('物品不存在')
       goBack()
     }
+  }
+}
+
+// 触发文件选择
+const triggerFileInput = () => {
+  if (fileInput.value) {
+    fileInput.value.click()
+  }
+}
+
+// 处理图片上传
+const handleImageUpload = async event => {
+  const file = event.target.files[0]
+  if (!file) return
+
+  uploadStatus.value = '正在压缩图片...'
+  uploadError.value = false
+
+  try {
+    const compressedImage = await compressImage(file, {
+      maxWidth: 800,
+      maxHeight: 800,
+      quality: 0.8
+    })
+
+    formData.image = compressedImage
+    uploadStatus.value = '图片上传成功！'
+
+    // 3秒后清除提示
+    setTimeout(() => {
+      uploadStatus.value = ''
+    }, 3000)
+  } catch (error) {
+    uploadStatus.value = error.message || '图片上传失败'
+    uploadError.value = true
+
+    setTimeout(() => {
+      uploadStatus.value = ''
+      uploadError.value = false
+    }, 3000)
+  }
+
+  // 清空文件输入
+  if (fileInput.value) {
+    fileInput.value.value = ''
+  }
+}
+
+// 删除图片
+const removeImage = () => {
+  if (confirm('确定要删除这张图片吗？')) {
+    formData.image = ''
   }
 }
 
@@ -172,7 +251,8 @@ const handleSubmit = () => {
   const data = {
     name: formData.name.trim(),
     location: formData.location.trim(),
-    note: formData.note.trim()
+    note: formData.note.trim(),
+    image: formData.image
   }
 
   if (isEditMode.value) {
@@ -232,17 +312,11 @@ onMounted(() => {
   background: none;
   border: none;
   font-size: 1.5rem;
-  cursor: pointer;
   color: #667eea;
   padding: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s;
-}
-
-.back-btn:active {
-  transform: scale(0.9);
 }
 
 .header-title {
@@ -261,16 +335,26 @@ onMounted(() => {
 }
 
 .image-preview {
-  width: 150px;
+  position: relative;
+  width: 100%;
   height: 150px;
-  margin: 0 auto 2rem;
-  border-radius: 16px;
+  padding-bottom: 1rem;
+  border-radius: 16px 16px 0 0;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+  overflow: hidden;
+  z-index: 0;
+}
+
+.placeholder-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .placeholder-icon {
@@ -284,11 +368,42 @@ onMounted(() => {
   opacity: 0.9;
 }
 
+.preview-image {
+  width: 100%;
+  object-fit: contain;
+}
+
+.remove-image-btn {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.upload-status {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #667eea;
+  margin: -0.5rem 0 1rem;
+}
+
+.upload-status.error {
+  color: #f44336;
+}
+
 .form-section {
+  position: relative;
+  z-index: 1;
   background: white;
   border-radius: 12px;
   padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  margin: -1rem 0 1rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
@@ -377,12 +492,10 @@ onMounted(() => {
   border-radius: 12px;
   font-size: 1rem;
   font-weight: 600;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  transition: all 0.3s;
 }
 
 .btn-icon {
@@ -390,28 +503,13 @@ onMounted(() => {
 }
 
 .btn-primary {
-  background: #667eea;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-}
-
-.btn-primary:hover {
-  background: #5568d3;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-}
-
-.btn-primary:active {
-  transform: translateY(0);
 }
 
 @media (max-width: 768px) {
   .edit-content {
     padding: 1rem;
-  }
-
-  .image-preview {
-    width: 120px;
-    height: 120px;
   }
 
   .placeholder-icon {

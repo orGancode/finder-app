@@ -10,8 +10,9 @@
 
     <div v-if="item" class="detail-content">
       <!-- 物品图片 -->
-      <div class="item-image-large">
-        <span class="placeholder-icon">📦</span>
+      <div class="item-image-large" @click="showImagePreview">
+        <img v-if="item.image" :src="item.image" alt="物品图片" class="item-real-image" />
+        <span v-else class="placeholder-icon">📦</span>
       </div>
 
       <!-- 物品信息 -->
@@ -35,7 +36,7 @@
         </div>
 
         <div class="info-item">
-          <label class="info-label">创建时间</label>
+          <label class="info-label">存放时间</label>
           <div class="info-value time">{{ formatDate(item.createdAt) }}</div>
         </div>
 
@@ -63,6 +64,14 @@
       <p>物品不存在</p>
       <button class="btn-back" @click="goBack">返回列表</button>
     </div>
+
+    <!-- 图片预览弹窗 -->
+    <div v-if="showPreview && item?.image" class="image-preview-modal" @click="closeImagePreview">
+      <div class="preview-wrapper" @click.stop>
+        <button class="preview-close-btn" @click="closeImagePreview">×</button>
+        <img :src="item.image" alt="物品图片" class="preview-full-image" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -70,10 +79,12 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getItemById, deleteItem } from '../utils/storage'
+import { formatDateTime } from '../utils/dateHelper'
 
 const router = useRouter()
 const route = useRoute()
 const item = ref(null)
+const showPreview = ref(false)
 
 // 加载物品详情
 const loadItem = () => {
@@ -111,15 +122,19 @@ const handleDelete = () => {
 
 // 格式化日期
 const formatDate = dateString => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+  return formatDateTime(dateString)
+}
+
+// 显示图片预览
+const showImagePreview = () => {
+  if (item.value?.image) {
+    showPreview.value = true
+  }
+}
+
+// 关闭图片预览
+const closeImagePreview = () => {
+  showPreview.value = false
 }
 
 onMounted(() => {
@@ -149,13 +164,11 @@ onMounted(() => {
   background: none;
   border: none;
   font-size: 1.5rem;
-  cursor: pointer;
   color: #667eea;
   padding: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s;
 }
 
 .back-btn:active {
@@ -178,14 +191,28 @@ onMounted(() => {
 }
 
 .item-image-large {
+  position: relative;
+  user-select: none;
+  z-index: 0;
   width: 100%;
-  height: 300px;
+  min-height: 150px;
+  max-height: 300px;
   border-radius: 16px 16px 0 0;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+  overflow: hidden;
+  img {
+    user-select: none;
+  }
+}
+
+.item-real-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .placeholder-icon {
@@ -195,10 +222,12 @@ onMounted(() => {
 .info-section {
   background: white;
   border-radius: 12px;
-  margin-top: -16px;
+  margin: -16px 0 16px;
   padding: 1.5rem;
   margin-bottom: 1.5rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  position: relative;
+  z-index: 1;
 }
 
 .info-item {
@@ -261,12 +290,10 @@ onMounted(() => {
   border-radius: 12px;
   font-size: 1rem;
   font-weight: 600;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  transition: all 0.3s;
 }
 
 .btn-icon {
@@ -274,29 +301,14 @@ onMounted(() => {
 }
 
 .btn-update {
-  background: #4caf50;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-}
-
-.btn-update:hover {
-  background: #45a049;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
 }
 
 .btn-delete {
-  background: #f44336;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-}
-
-.btn-delete:hover {
-  background: #da190b;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
-}
-
-.btn:active {
-  transform: translateY(0);
+  opacity: 0.85;
 }
 
 .not-found {
@@ -317,24 +329,72 @@ onMounted(() => {
 }
 
 .btn-back {
-  background: #667eea;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border: none;
   padding: 0.75rem 2rem;
   border-radius: 25px;
   font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.3s;
 }
 
-.btn-back:hover {
-  background: #5568d3;
-  transform: translateY(-2px);
+/* 图片预览弹窗 */
+.image-preview-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.preview-wrapper {
+  position: relative;
+  max-width: 90%;
+  max-height: 90%;
+}
+
+.preview-full-image {
+  max-width: 100%;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.preview-close-btn {
+  position: absolute;
+  top: -50px;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  font-size: 2rem;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
 }
 
 @media (max-width: 768px) {
   .item-image-large {
-    height: 250px;
+    max-height: 250px;
   }
 
   .placeholder-icon {
@@ -343,6 +403,13 @@ onMounted(() => {
 
   .action-buttons {
     flex-direction: row;
+  }
+
+  .preview-close-btn {
+    top: -45px;
+    width: 36px;
+    height: 36px;
+    font-size: 1.8rem;
   }
 }
 </style>
