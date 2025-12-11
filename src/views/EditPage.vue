@@ -39,13 +39,13 @@
               v-model="formData.name"
               type="text"
               placeholder="请输入物品名称"
-              maxlength="50"
+              maxlength="10"
               class="form-input"
               :class="{ error: errors.name }"
               @input="clearError('name')"
             />
             <span v-if="errors.name" class="error-message">{{ errors.name }}</span>
-            <span class="char-count">{{ formData.name.length }}/50</span>
+            <span class="char-count">{{ formData.name.length }}/10</span>
           </div>
 
           <div class="form-group">
@@ -54,13 +54,13 @@
               v-model="formData.location"
               type="text"
               placeholder="例如：书房书柜第二层"
-              maxlength="100"
+              maxlength="20"
               class="form-input"
               :class="{ error: errors.location }"
               @input="clearError('location')"
             />
             <span v-if="errors.location" class="error-message">{{ errors.location }}</span>
-            <span class="char-count">{{ formData.location.length }}/100</span>
+            <span class="char-count">{{ formData.location.length }}/20</span>
           </div>
 
           <div class="form-group">
@@ -68,12 +68,12 @@
             <textarea
               v-model="formData.note"
               placeholder="可以添加一些补充说明..."
-              maxlength="200"
+              maxlength="50"
               rows="4"
               class="form-textarea"
               @input="clearError('note')"
             ></textarea>
-            <span class="char-count">{{ formData.note.length }}/200</span>
+            <span class="char-count">{{ formData.note.length }}/50</span>
           </div>
         </div>
 
@@ -94,10 +94,12 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getItemById, addItem, updateItem } from '../utils/storage'
 import { compressImage } from '../utils/imageHelper'
+import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
 const route = useRoute()
+const { success, error } = useToast()
 const fileInput = ref(null)
 const uploadStatus = ref('')
 const uploadError = ref(false)
@@ -201,8 +203,8 @@ const validateForm = () => {
   } else if (formData.name.trim().length < 2) {
     errors.name = '物品名称至少需要2个字符'
     isValid = false
-  } else if (formData.name.length > 50) {
-    errors.name = '物品名称不能超过50个字符'
+  } else if (formData.name.length > 10) {
+    errors.name = '物品名称不能超过10个字符'
     isValid = false
   }
 
@@ -213,14 +215,14 @@ const validateForm = () => {
   } else if (formData.location.trim().length < 2) {
     errors.location = '存放位置至少需要2个字符'
     isValid = false
-  } else if (formData.location.length > 100) {
-    errors.location = '存放位置不能超过100个字符'
+  } else if (formData.location.length > 20) {
+    errors.location = '存放位置不能超过20个字符'
     isValid = false
   }
 
   // 验证备注（可选）
-  if (formData.note.length > 200) {
-    errors.note = '备注说明不能超过200个字符'
+  if (formData.note.length > 50) {
+    errors.note = '备注说明不能超过50个字符'
     isValid = false
   }
 
@@ -254,19 +256,19 @@ const handleSubmit = () => {
     // 更新物品
     const updated = updateItem(route.params.id, data)
     if (updated) {
-      alert('更新成功')
+      success('更新成功！')
       router.push(`/item/${route.params.id}`)
     } else {
-      alert('更新失败')
+      error('更新失败')
     }
   } else {
     // 添加物品
     const newItem = addItem(data)
     if (newItem) {
-      alert('添加成功')
+      success('添加成功！')
       router.push('/search')
     } else {
-      alert('添加失败')
+      error('添加失败')
     }
   }
 }
@@ -366,7 +368,7 @@ onMounted(() => {
 }
 
 .form-group {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
   position: relative;
 }
 
@@ -391,10 +393,10 @@ onMounted(() => {
 .form-input,
 .form-textarea {
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.5rem;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: 0.8rem;
   color: #333;
   transition: all 0.3s;
   box-sizing: border-box;
@@ -432,9 +434,10 @@ onMounted(() => {
 
 .char-count {
   position: absolute;
-  right: 0;
-  bottom: -1.5rem;
-  font-size: 0.85rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1rem;
   color: #999;
 }
 
@@ -445,7 +448,7 @@ onMounted(() => {
 
 .btn {
   flex: 1;
-  padding: 1rem;
+  padding: 0.6rem;
   border: none;
   border-radius: 12px;
   font-size: 1rem;

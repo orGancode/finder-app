@@ -17,7 +17,7 @@ export const getItems = () => {
 }
 
 // 保存所有物品
-export const saveItems = (items) => {
+export const saveItems = items => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
     return true
@@ -28,7 +28,7 @@ export const saveItems = (items) => {
 }
 
 // 添加物品
-export const addItem = (item) => {
+export const addItem = item => {
   const items = getItems()
   const newItem = {
     id: Date.now().toString(),
@@ -57,7 +57,7 @@ export const updateItem = (id, updates) => {
 }
 
 // 删除物品
-export const deleteItem = (id) => {
+export const deleteItem = id => {
   const items = getItems()
   const filtered = items.filter(item => item.id !== id)
   saveItems(filtered)
@@ -65,22 +65,27 @@ export const deleteItem = (id) => {
 }
 
 // 根据ID获取物品
-export const getItemById = (id) => {
+export const getItemById = id => {
   const items = getItems()
   return items.find(item => item.id === id)
 }
 
-// 搜索物品
-export const searchItems = (keyword) => {
+// 搜索物品（支持模糊搜索和多关键词）
+export const searchItems = keyword => {
   const items = getItems()
-  if (!keyword) return items
-  
-  const lowerKeyword = keyword.toLowerCase()
-  return items.filter(item => 
-    item.name?.toLowerCase().includes(lowerKeyword) ||
-    item.location?.toLowerCase().includes(lowerKeyword) ||
-    item.note?.toLowerCase().includes(lowerKeyword)
-  )
+  if (!keyword || !keyword.trim()) return items
+
+  // 支持多个关键词搜索（空格分隔）
+  const keywords = keyword.toLowerCase().trim().split(/\s+/)
+
+  return items.filter(item => {
+    const searchText = [item.name || '', item.location || '', item.note || '']
+      .join(' ')
+      .toLowerCase()
+
+    // 所有关键词都要匹配（AND逻辑）
+    return keywords.every(kw => searchText.includes(kw))
+  })
 }
 
 // 导出数据
@@ -91,16 +96,23 @@ export const exportData = () => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `finder-data-${Date.now()}.json`
+
+  // 生成文件名：位置备份-YYYYMMDD.json
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  link.download = `位置备份-${year}${month}${day}.json`
+
   link.click()
   URL.revokeObjectURL(url)
 }
 
 // 导入数据
-export const importData = (file) => {
+export const importData = file => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = e => {
       try {
         const data = JSON.parse(e.target.result)
         if (Array.isArray(data)) {
@@ -117,4 +129,3 @@ export const importData = (file) => {
     reader.readAsText(file)
   })
 }
-

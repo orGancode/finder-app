@@ -30,7 +30,7 @@ const props = defineProps({
   },
   showRight: {
     type: Boolean,
-    default: true
+    default: false
   },
   backPath: {
     type: String,

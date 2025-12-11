@@ -74,10 +74,12 @@ import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getItemById, deleteItem } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
+import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
 const route = useRoute()
+const { success: showSuccess } = useToast()
 const item = ref(null)
 const showPreview = ref(false)
 
@@ -101,12 +103,10 @@ const confirmDelete = () => {
 
 // 删除物品
 const handleDelete = () => {
-  const success = deleteItem(item.value.id)
-  if (success) {
-    alert('删除成功')
+  const result = deleteItem(item.value.id)
+  if (result) {
+    showSuccess('删除成功！')
     router.push('/search')
-  } else {
-    alert('删除失败')
   }
 }
 

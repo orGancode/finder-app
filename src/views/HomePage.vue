@@ -43,6 +43,9 @@
       <p>
         已记录 <strong>{{ itemCount }}</strong> 件物品
       </p>
+      <p class="storage-info">
+        数据占用 <strong>{{ storageSize }}</strong>
+      </p>
     </div>
   </div>
 </template>
@@ -51,15 +54,49 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getItems, exportData, importData } from '../utils/storage'
+import { useToast } from '../composables/useToast'
 
 const router = useRouter()
+const { success, error } = useToast()
 const itemCount = ref(0)
 const fileInput = ref(null)
+const storageSize = ref('0 KB')
 
-// 加载物品数量
+// 计算localStorage占用大小
+const calculateStorageSize = () => {
+  try {
+    // 计算所有localStorage数据的大小
+    let totalSize = 0
+    for (const key in localStorage) {
+      if (Object.prototype.hasOwnProperty.call(localStorage, key)) {
+        const value = localStorage.getItem(key)
+        if (value) {
+          // 每个字符在UTF-16中占用2字节
+          totalSize += key.length + value.length
+        }
+      }
+    }
+
+    // 转换为合适的单位
+    const sizeInKB = (totalSize * 2) / 1024
+    const sizeInMB = sizeInKB / 1024
+
+    if (sizeInMB >= 1) {
+      return `${sizeInMB.toFixed(2)} MB`
+    } else {
+      return `${sizeInKB.toFixed(2)} KB`
+    }
+  } catch (error) {
+    console.error('计算存储大小失败:', error)
+    return '0 KB'
+  }
+}
+
+// 加载物品数量和存储大小
 const loadItemCount = () => {
   const items = getItems()
   itemCount.value = items.length
+  storageSize.value = calculateStorageSize()
 }
 
 // 跳转到查找页面
@@ -74,10 +111,15 @@ const goToAdd = () => {
 
 // 导出数据
 const handleExport = () => {
+  if (!confirm('确定要导出数据吗？')) {
+    return
+  }
+
   try {
     exportData()
-  } catch (error) {
-    alert('导出失败：' + error.message)
+    success('数据导出成功！')
+  } catch (err) {
+    error('导出失败：' + err.message)
   }
 }
 
@@ -88,14 +130,18 @@ const handleImport = async event => {
 
   try {
     await importData(file)
-    alert('导入成功！')
+    success('导入成功！')
     loadItemCount()
     // 清空文件选择
     if (fileInput.value) {
       fileInput.value.value = ''
     }
-  } catch (error) {
-    alert('导入失败：' + error.message)
+  } catch (err) {
+    error('导入失败：' + err.message)
+    // 清空文件选择
+    if (fileInput.value) {
+      fileInput.value.value = ''
+    }
   }
 }
 
@@ -204,9 +250,18 @@ onMounted(() => {
   opacity: 0.9;
 }
 
+.stats p {
+  margin: 0.5rem 0;
+}
+
 .stats strong {
   font-size: 1.3rem;
   font-weight: 700;
+}
+
+.storage-info {
+  font-size: 0.9rem;
+  opacity: 0.8;
 }
 
 @media (max-width: 768px) {
