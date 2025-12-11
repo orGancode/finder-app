@@ -18,6 +18,10 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:4173',
         changeOrigin: true
+      },
+      '/uploads': {
+        target: 'http://localhost:4173',
+        changeOrigin: true
       }
     }
   },
@@ -29,5 +33,3 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500
   }
 })
-
-

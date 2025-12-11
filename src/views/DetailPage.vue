@@ -5,7 +5,12 @@
     <div v-if="item" class="detail-content">
       <!-- 物品图片 -->
       <div class="item-image-large" @click="showImagePreview">
-        <img v-if="item.image" :src="item.image" alt="物品图片" class="item-real-image" />
+        <img
+          v-if="item.imageUrl || item.thumb || item.image"
+          :src="item.imageUrl || item.thumb || item.image"
+          alt="物品图片"
+          class="item-real-image"
+        />
         <span v-else class="placeholder-icon">📦</span>
       </div>
 
@@ -60,10 +65,18 @@
     </div>
 
     <!-- 图片预览弹窗 -->
-    <div v-if="showPreview && item?.image" class="image-preview-modal" @click="closeImagePreview">
+    <div
+      v-if="showPreview && (item?.imageUrl || item?.thumb || item?.image)"
+      class="image-preview-modal"
+      @click="closeImagePreview"
+    >
       <div class="preview-wrapper" @click.stop>
         <button class="preview-close-btn" @click="closeImagePreview">×</button>
-        <img :src="item.image" alt="物品图片" class="preview-full-image" />
+        <img
+          :src="item.imageUrl || item.thumb || item.image"
+          alt="物品图片"
+          class="preview-full-image"
+        />
       </div>
     </div>
   </div>

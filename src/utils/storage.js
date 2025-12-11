@@ -1,3 +1,22 @@
+// 上传图片返回 URL，失败则抛错
+export const uploadImage = async file => {
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    body: form
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(text || '上传失败')
+  }
+  const data = await res.json()
+  // 若返回相对路径，拼上当前 origin，避免端口/域名不一致导致加载失败
+  if (data.url && data.url.startsWith('/')) {
+    return `${window.location.origin}${data.url}`
+  }
+  return data.url
+}
 /**
  * 本地存储服务
  * 用于管理物品数据的增删改查

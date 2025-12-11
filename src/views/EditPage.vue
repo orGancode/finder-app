@@ -6,7 +6,7 @@
       <form class="edit-form" @submit.prevent="handleSubmit">
         <!-- 物品图片预览 -->
         <div class="image-preview" @click="triggerFileInput">
-          <img v-if="formData.image" :src="formData.image" alt="物品图片" class="preview-image" />
+          <img v-if="formData.image" :src="formData.thumb" alt="物品图片" class="preview-image" />
           <div v-else class="placeholder-content">
             <span class="placeholder-icon">📦</span>
             <p class="image-hint">点击上传图片</p>
@@ -88,7 +88,14 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { getItemById, addItem, updateItem, ensureStorageReady, fetchItems } from '../utils/storage'
+import {
+  getItemById,
+  addItem,
+  updateItem,
+  ensureStorageReady,
+  fetchItems,
+  uploadImage
+} from '../utils/storage'
 import { compressImage } from '../utils/imageHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
@@ -104,7 +111,8 @@ const formData = reactive({
   name: '',
   location: '',
   note: '',
-  image: ''
+  imageUrl: '',
+  thumb: ''
 })
 
 const errors = reactive({
@@ -122,7 +130,8 @@ const loadItem = async () => {
       formData.name = item.name || ''
       formData.location = item.location || ''
       formData.note = item.note || ''
-      formData.image = item.image || ''
+      formData.thumb = item.thumb || item.image || ''
+      formData.imageUrl = item.imageUrl || ''
     } else {
       error('物品不存在')
       goBack()
@@ -143,14 +152,26 @@ const handleImageUpload = async event => {
   if (!file) return
 
   try {
-    const compressedImage = await compressImage(file, {
-      maxWidth: 800,
-      maxHeight: 800,
-      quality: 0.8
+    // 生成缩略图（小图，用于列表快速展示）
+    const thumbBase64 = await compressImage(file, {
+      maxWidth: 400,
+      maxHeight: 400,
+      quality: 0.75
     })
 
-    formData.image = compressedImage
-    success('图片上传成功！')
+    // 上传原图（压缩版），获取 URL
+    let imageUrl = ''
+    try {
+      imageUrl = await uploadImage(file)
+    } catch (err) {
+      // 允许降级：如果上传失败，仍然保留缩略图，本地存储使用
+      console.error('上传失败，使用本地缩略图：', err)
+      imageUrl = ''
+    }
+
+    formData.thumb = thumbBase64
+    formData.imageUrl = imageUrl
+    success('图片处理完成！')
   } catch (error) {
     error(error.message || '图片上传失败')
   }
@@ -230,7 +251,9 @@ const handleSubmit = async () => {
     name: formData.name.trim(),
     location: formData.location.trim(),
     note: formData.note.trim(),
-    image: formData.image
+    image: '', // 移除旧字段
+    imageUrl: formData.imageUrl || '',
+    thumb: formData.thumb || ''
   }
 
   if (isEditMode.value) {

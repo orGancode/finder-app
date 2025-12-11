@@ -60,8 +60,12 @@
             </div>
           </div>
           <!-- 物品图片 -->
-          <div v-if="item.image" class="item-image">
-            <img :src="item.image" alt="物品图片" class="item-real-image" />
+          <div v-if="item.imageUrl || item.thumb || item.image" class="item-image">
+            <img
+              :src="item.imageUrl || item.thumb || item.image"
+              alt="物品图片"
+              class="item-real-image"
+            />
           </div>
         </div>
 
@@ -88,13 +92,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import {
-  getItems,
-  fetchItems,
-  deleteItem,
-  searchItems,
-  ensureStorageReady
-} from '../utils/storage'
+import { getItems, fetchItems, deleteItem, searchItems, ensureStorageReady } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
