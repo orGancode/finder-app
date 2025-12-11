@@ -21,6 +21,7 @@
     "eslint": "^8.57.0",
     "eslint-plugin-vue": "^9.20.0",
     "prettier": "^3.2.0",
+    "terser": "^5.44.1",
     "vite": "^5.0.0"
   }
 }
