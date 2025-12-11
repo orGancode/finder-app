@@ -6,8 +6,8 @@
       <!-- 物品图片 -->
       <div class="item-image-large" @click="showImagePreview">
         <img
-          v-if="item.imageUrl || item.thumb || item.image"
-          :src="item.imageUrl || item.thumb || item.image"
+          v-if="item.imageUrl || item.thumb"
+          :src="item.imageUrl || item.thumb"
           alt="物品图片"
           class="item-real-image"
         />
@@ -66,7 +66,7 @@
 
     <!-- 图片预览弹窗 -->
     <div
-      v-if="showPreview && (item?.imageUrl || item?.thumb || item?.image)"
+      v-if="showPreview && (item?.imageUrl || item?.thumb)"
       class="image-preview-modal"
       @click="closeImagePreview"
     >
@@ -131,7 +131,7 @@ const formatDate = dateString => {
 
 // 显示图片预览
 const showImagePreview = () => {
-  if (item.value?.image) {
+  if (item.value?.imageUrl || item.value?.thumb) {
     showPreview.value = true
   }
 }

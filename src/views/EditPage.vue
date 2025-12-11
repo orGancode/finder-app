@@ -1,12 +1,20 @@
 <template>
   <div class="edit-page">
-    <PageHeader :title="isEditMode ? '编辑物品' : '添加物品'" @back="goBack" />
+    <PageHeader
+      :title="isEditMode ? '编辑物品' : '添加物品'"
+      :back-path="isEditMode ? `/item/${route.params.id}` : '/'"
+    />
 
     <div class="edit-content">
       <form class="edit-form" @submit.prevent="handleSubmit">
         <!-- 物品图片预览 -->
         <div class="image-preview" @click="triggerFileInput">
-          <img v-if="formData.image" :src="formData.thumb" alt="物品图片" class="preview-image" />
+          <img
+            v-if="formData.thumb || formData.imageUrl"
+            :src="formData.thumb || formData.imageUrl"
+            alt="物品图片"
+            class="preview-image"
+          />
           <div v-else class="placeholder-content">
             <span class="placeholder-icon">📦</span>
             <p class="image-hint">点击上传图片</p>
@@ -19,7 +27,7 @@
             @change="handleImageUpload"
           />
           <button
-            v-if="formData.image"
+            v-if="formData.thumb || formData.imageUrl"
             type="button"
             class="remove-image-btn"
             @click.stop="removeImage"

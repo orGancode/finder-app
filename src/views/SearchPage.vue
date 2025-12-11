@@ -60,12 +60,8 @@
             </div>
           </div>
           <!-- 物品图片 -->
-          <div v-if="item.imageUrl || item.thumb || item.image" class="item-image">
-            <img
-              :src="item.imageUrl || item.thumb || item.image"
-              alt="物品图片"
-              class="item-real-image"
-            />
+          <div v-if="item.imageUrl || item.thumb" class="item-image">
+            <img :src="item.imageUrl || item.thumb" alt="物品图片" class="item-real-image" />
           </div>
         </div>
 
