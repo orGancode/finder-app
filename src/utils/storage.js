@@ -6,6 +6,7 @@
 import localforage from 'localforage'
 
 const STORAGE_KEY = 'finder_items'
+const API_BASE = '/api'
 
 localforage.config({
   name: 'finder-app',
@@ -17,14 +18,12 @@ let cache = []
 // 初始化 & 迁移 localStorage 数据到 IndexedDB
 const readyPromise = (async () => {
   try {
-    // 如果已有 IndexedDB 数据，直接使用
     const existing = await localforage.getItem(STORAGE_KEY)
     if (existing && Array.isArray(existing)) {
       cache = existing
       return
     }
 
-    // 尝试从 localStorage 迁移
     const localData = localStorage.getItem(STORAGE_KEY)
     if (localData) {
       try {
@@ -40,7 +39,6 @@ const readyPromise = (async () => {
       }
     }
 
-    // 如果都没有，就初始化为空
     const fresh = await localforage.getItem(STORAGE_KEY)
     cache = Array.isArray(fresh) ? fresh : []
   } catch (error) {
@@ -51,53 +49,102 @@ const readyPromise = (async () => {
 
 export const ensureStorageReady = () => readyPromise
 
-// 获取所有物品（从内存缓存）
+const sortItems = items =>
+  [...items].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+
+// 统一请求封装，失败时抛错由上层兜底本地
+const apiRequest = async (path, options = {}) => {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(text || res.statusText)
+  }
+  return res.json()
+}
+
+// 获取所有物品（优先远程，失败用本地）
 export const getItems = () => cache
 
-// 保存所有物品
-export const saveItems = items => {
-  cache = [...items]
+export const fetchItems = async () => {
+  try {
+    const data = await apiRequest('/items')
+    cache = Array.isArray(data) ? sortItems(data) : []
+    await localforage.setItem(STORAGE_KEY, cache)
+    return cache
+  } catch (err) {
+    // fallback to local
+    return cache
+  }
+}
+
+// 保存到本地缓存 + IndexedDB
+const persistLocal = items => {
+  cache = sortItems(items)
   localforage.setItem(STORAGE_KEY, cache).catch(err => {
-    console.error('保存数据失败:', err)
+    console.error('保存本地失败:', err)
   })
-  return true
+  return cache
 }
 
 // 添加物品
-export const addItem = item => {
-  const newItem = {
-    id: Date.now().toString(),
-    createdAt: new Date().toISOString(),
-    ...item
+export const addItem = async item => {
+  try {
+    const data = await apiRequest('/items', {
+      method: 'POST',
+      body: JSON.stringify(item)
+    })
+    return persistLocal([...cache, data]).find(i => i.id === data.id)
+  } catch (err) {
+    // fallback 本地
+    const newItem = {
+      id: Date.now().toString(),
+      createdAt: new Date().toISOString(),
+      ...item
+    }
+    return persistLocal([...cache, newItem]).find(i => i.id === newItem.id)
   }
-  cache.push(newItem)
-  saveItems(cache)
-  return newItem
 }
 
 // 更新物品
-export const updateItem = (id, updates) => {
-  const index = cache.findIndex(item => item.id === id)
-  if (index !== -1) {
-    cache[index] = {
+export const updateItem = async (id, updates) => {
+  try {
+    const data = await apiRequest(`/items/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates)
+    })
+    const updated = cache.map(i => (i.id === id ? data : i))
+    persistLocal(updated)
+    return data
+  } catch (err) {
+    const index = cache.findIndex(i => i.id === id)
+    if (index === -1) return null
+    const local = {
       ...cache[index],
       ...updates,
       updatedAt: new Date().toISOString()
     }
-    saveItems(cache)
-    return cache[index]
+    const updated = cache.map(i => (i.id === id ? local : i))
+    persistLocal(updated)
+    return local
   }
-  return null
 }
 
 // 删除物品
-export const deleteItem = id => {
-  const filtered = cache.filter(item => item.id !== id)
-  const deleted = filtered.length < cache.length
-  if (deleted) {
-    saveItems(filtered)
+export const deleteItem = async id => {
+  try {
+    await apiRequest(`/items/${id}`, { method: 'DELETE' })
+    const filtered = cache.filter(i => i.id !== id)
+    persistLocal(filtered)
+    return true
+  } catch (err) {
+    const filtered = cache.filter(i => i.id !== id)
+    const deleted = filtered.length < cache.length
+    if (deleted) persistLocal(filtered)
+    return deleted
   }
-  return deleted
 }
 
 // 根据ID获取物品
@@ -107,30 +154,36 @@ export const getItemById = id => cache.find(item => item.id === id)
 export const searchItems = keyword => {
   if (!keyword || !keyword.trim()) return cache
 
-  // 支持多个关键词搜索（空格分隔）
   const keywords = keyword.toLowerCase().trim().split(/\s+/)
 
   return cache.filter(item => {
     const searchText = [item.name || '', item.location || '', item.note || '']
       .join(' ')
       .toLowerCase()
-
-    // 所有关键词都要匹配（AND逻辑）
     return keywords.every(kw => searchText.includes(kw))
   })
 }
 
-// 导出数据
+// 导出数据（优先远程，失败本地）
 export const exportData = async () => {
   await ensureStorageReady()
-  const items = getItems()
+  let items = cache
+  try {
+    const data = await apiRequest('/export')
+    if (Array.isArray(data.items)) {
+      items = sortItems(data.items)
+      persistLocal(items)
+    }
+  } catch (err) {
+    // 用本地 cache
+  }
+
   const dataStr = JSON.stringify(items, null, 2)
   const blob = new Blob([dataStr], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
 
-  // 生成文件名：位置备份-YYYYMMDD.json
   const date = new Date()
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -141,18 +194,28 @@ export const exportData = async () => {
   URL.revokeObjectURL(url)
 }
 
-// 导入数据
+// 导入数据（覆盖），优先远程
 export const importData = file => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = async e => {
       try {
         const data = JSON.parse(e.target.result)
-        if (Array.isArray(data)) {
-          saveItems(data)
-          resolve(data)
-        } else {
+        if (!Array.isArray(data)) {
           reject(new Error('数据格式不正确'))
+          return
+        }
+        try {
+          await apiRequest('/import', {
+            method: 'POST',
+            body: JSON.stringify({ items: data })
+          })
+          persistLocal(data)
+          resolve(data)
+        } catch (err) {
+          // fallback 本地
+          persistLocal(data)
+          resolve(data)
         }
       } catch (error) {
         reject(error)

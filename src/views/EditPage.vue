@@ -27,10 +27,6 @@
             删除图片
           </button>
         </div>
-        <p v-if="uploadStatus" class="upload-status" :class="{ error: uploadError }">
-          {{ uploadStatus }}
-        </p>
-
         <!-- 表单字段 -->
         <div class="form-section">
           <div class="form-group">
@@ -92,7 +88,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { getItemById, addItem, updateItem, ensureStorageReady } from '../utils/storage'
+import { getItemById, addItem, updateItem, ensureStorageReady, fetchItems } from '../utils/storage'
 import { compressImage } from '../utils/imageHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
@@ -101,8 +97,6 @@ const router = useRouter()
 const route = useRoute()
 const { success, error } = useToast()
 const fileInput = ref(null)
-const uploadStatus = ref('')
-const uploadError = ref(false)
 
 const isEditMode = computed(() => !!route.params.id)
 
@@ -120,8 +114,9 @@ const errors = reactive({
 })
 
 // 加载物品数据（编辑模式）
-const loadItem = () => {
+const loadItem = async () => {
   if (isEditMode.value) {
+    await fetchItems()
     const item = getItemById(route.params.id)
     if (item) {
       formData.name = item.name || ''
@@ -129,7 +124,7 @@ const loadItem = () => {
       formData.note = item.note || ''
       formData.image = item.image || ''
     } else {
-      alert('物品不存在')
+      error('物品不存在')
       goBack()
     }
   }
@@ -147,9 +142,6 @@ const handleImageUpload = async event => {
   const file = event.target.files[0]
   if (!file) return
 
-  uploadStatus.value = '正在压缩图片...'
-  uploadError.value = false
-
   try {
     const compressedImage = await compressImage(file, {
       maxWidth: 800,
@@ -158,20 +150,9 @@ const handleImageUpload = async event => {
     })
 
     formData.image = compressedImage
-    uploadStatus.value = '图片上传成功！'
-
-    // 3秒后清除提示
-    setTimeout(() => {
-      uploadStatus.value = ''
-    }, 3000)
+    success('图片上传成功！')
   } catch (error) {
-    uploadStatus.value = error.message || '图片上传失败'
-    uploadError.value = true
-
-    setTimeout(() => {
-      uploadStatus.value = ''
-      uploadError.value = false
-    }, 3000)
+    error(error.message || '图片上传失败')
   }
 
   // 清空文件输入
@@ -235,7 +216,7 @@ const clearError = field => {
 }
 
 // 提交表单
-const handleSubmit = () => {
+const handleSubmit = async () => {
   if (!validateForm()) {
     // 滚动到第一个错误字段
     const firstError = document.querySelector('.error')
@@ -254,8 +235,9 @@ const handleSubmit = () => {
 
   if (isEditMode.value) {
     // 更新物品
-    const updated = updateItem(route.params.id, data)
+    const updated = await updateItem(route.params.id, data)
     if (updated) {
+      await fetchItems()
       success('更新成功！')
       router.push(`/item/${route.params.id}`)
     } else {
@@ -263,8 +245,9 @@ const handleSubmit = () => {
     }
   } else {
     // 添加物品
-    const newItem = addItem(data)
+    const newItem = await addItem(data)
     if (newItem) {
+      await fetchItems()
       success('添加成功！')
       router.push('/search')
     } else {
@@ -336,7 +319,7 @@ onMounted(async () => {
 
 .remove-image-btn {
   position: absolute;
-  bottom: 0;
+  top: 0;
   left: 0;
   right: 0;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -345,17 +328,6 @@ onMounted(async () => {
   padding: 0.5rem;
   font-size: 0.85rem;
   opacity: 0.9;
-}
-
-.upload-status {
-  text-align: center;
-  font-size: 0.9rem;
-  color: #667eea;
-  margin: -0.5rem 0 1rem;
-}
-
-.upload-status.error {
-  color: #f44336;
 }
 
 .form-section {
@@ -397,7 +369,7 @@ onMounted(async () => {
   padding: 0.5rem;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-size: 16px;
   color: #333;
   transition: all 0.3s;
   box-sizing: border-box;

@@ -88,7 +88,13 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getItems, deleteItem, searchItems, ensureStorageReady } from '../utils/storage'
+import {
+  getItems,
+  fetchItems,
+  deleteItem,
+  searchItems,
+  ensureStorageReady
+} from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
@@ -132,7 +138,8 @@ const hasMore = computed(() => {
 })
 
 // 加载物品列表
-const loadItems = () => {
+const loadItems = async () => {
+  await fetchItems()
   items.value = getItems()
   currentPage.value = 1 // 重置页码
 }
@@ -260,7 +267,7 @@ const handleTouchEnd = event => {
 
 onMounted(async () => {
   await ensureStorageReady()
-  loadItems()
+  await loadItems()
 })
 </script>
 

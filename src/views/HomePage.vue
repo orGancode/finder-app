@@ -53,7 +53,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getItems, exportData, importData, ensureStorageReady } from '../utils/storage'
+import { getItems, fetchItems, exportData, importData, ensureStorageReady } from '../utils/storage'
 import { useToast } from '../composables/useToast'
 
 const router = useRouter()
@@ -83,7 +83,9 @@ const calculateStorageSize = () => {
 }
 
 // 加载物品数量和存储大小
-const loadItemCount = () => {
+const loadItemCount = async () => {
+  // 优先拉取服务端，失败则使用本地缓存
+  await fetchItems()
   const items = getItems()
   itemCount.value = items.length
   storageSize.value = calculateStorageSize()
@@ -137,7 +139,7 @@ const handleImport = async event => {
 
 onMounted(async () => {
   await ensureStorageReady()
-  loadItemCount()
+  await loadItemCount()
 })
 </script>
 

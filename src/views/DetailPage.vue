@@ -72,7 +72,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { getItemById, deleteItem, ensureStorageReady } from '../utils/storage'
+import { getItemById, deleteItem, ensureStorageReady, fetchItems } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
@@ -84,7 +84,8 @@ const item = ref(null)
 const showPreview = ref(false)
 
 // 加载物品详情
-const loadItem = () => {
+const loadItem = async () => {
+  await fetchItems()
   const id = route.params.id
   item.value = getItemById(id)
 }
