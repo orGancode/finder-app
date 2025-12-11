@@ -7,13 +7,13 @@
       </button>
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input 
-          type="text" 
-          v-model="keyword" 
+        <input
+          v-model="keyword"
+          type="text"
           placeholder="搜索物品名称、位置或备注..."
-          @input="handleSearch"
           class="search-input"
-        >
+          @input="handleSearch"
+        />
         <button v-if="keyword" class="clear-btn" @click="clearSearch">×</button>
       </div>
     </div>
@@ -23,13 +23,11 @@
       <div v-if="filteredItems.length === 0" class="empty-state">
         <span class="empty-icon">📭</span>
         <p>{{ keyword ? '未找到相关物品' : '还没有记录物品' }}</p>
-        <button class="add-first-btn" @click="goToAdd" v-if="!keyword">
-          添加第一个物品
-        </button>
+        <button v-if="!keyword" class="add-first-btn" @click="goToAdd">添加第一个物品</button>
       </div>
 
-      <div 
-        v-for="item in filteredItems" 
+      <div
+        v-for="item in filteredItems"
         :key="item.id"
         class="item-wrapper"
         @touchstart="handleTouchStart($event, item.id)"
@@ -39,23 +37,17 @@
       >
         <!-- 左滑操作按钮 -->
         <div class="item-actions">
-          <button class="action-update" @click.stop="goToEdit(item.id)">
-            <span>✏️</span>
-            <span>编辑</span>
-          </button>
-          <button class="action-delete" @click.stop="confirmDelete(item.id)">
-            <span>🗑️</span>
-            <span>删除</span>
-          </button>
+          <button class="action-update" @click.stop="goToEdit(item.id)">编辑</button>
+          <button class="action-delete" @click.stop="confirmDelete(item.id)">删除</button>
         </div>
 
         <!-- 物品卡片 -->
-        <div 
+        <div
           class="item-card"
-          :class="{ 'swiped': swipedItemId === item.id }"
+          :class="{ swiped: swipedItemId === item.id }"
           :style="{ transform: swipedItemId === item.id ? 'translateX(-140px)' : 'translateX(0)' }"
         >
-          <div class="item-image">
+          <div class="item-image" @click.stop="showImagePreview(item)">
             <span class="placeholder-icon">📦</span>
           </div>
           <div class="item-info">
@@ -64,8 +56,26 @@
               <span class="location-icon">📍</span>
               {{ item.location }}
             </p>
-            <p class="item-note" v-if="item.note">{{ item.note }}</p>
+            <p v-if="item.note" class="item-note">{{ item.note }}</p>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图片预览弹窗 -->
+    <div v-if="previewItem" class="preview-modal" @click="closePreview">
+      <div class="preview-content" @click.stop>
+        <button class="preview-close" @click="closePreview">×</button>
+        <div class="preview-image">
+          <span class="preview-placeholder-icon">📦</span>
+        </div>
+        <div class="preview-info">
+          <h3>{{ previewItem.name }}</h3>
+          <p class="preview-location">
+            <span>📍</span>
+            {{ previewItem.location }}
+          </p>
+          <p v-if="previewItem.note" class="preview-note">{{ previewItem.note }}</p>
         </div>
       </div>
     </div>
@@ -81,6 +91,7 @@ const router = useRouter()
 const keyword = ref('')
 const items = ref([])
 const swipedItemId = ref(null)
+const previewItem = ref(null)
 
 // 触摸相关状态
 const touchStartX = ref(0)
@@ -102,7 +113,7 @@ const goBack = () => {
 }
 
 // 跳转到详情页
-const goToDetail = (id) => {
+const goToDetail = id => {
   if (swipedItemId.value === id) {
     // 如果已经左滑，点击不跳转
     return
@@ -111,7 +122,7 @@ const goToDetail = (id) => {
 }
 
 // 跳转到编辑页
-const goToEdit = (id) => {
+const goToEdit = id => {
   router.push(`/edit/${id}`)
 }
 
@@ -131,27 +142,37 @@ const clearSearch = () => {
 }
 
 // 确认删除
-const confirmDelete = (id) => {
+const confirmDelete = id => {
   if (confirm('确定要删除这个物品吗？')) {
     handleDelete(id)
   }
 }
 
 // 删除物品
-const handleDelete = (id) => {
+const handleDelete = id => {
   deleteItem(id)
   loadItems()
   swipedItemId.value = null
 }
 
+// 显示图片预览
+const showImagePreview = item => {
+  previewItem.value = item
+}
+
+// 关闭预览
+const closePreview = () => {
+  previewItem.value = null
+}
+
 // 触摸开始
-const handleTouchStart = (event, id) => {
+const handleTouchStart = (event, _id) => {
   touchStartX.value = event.touches[0].clientX
   touchStartY.value = event.touches[0].clientY
 }
 
 // 触摸移动
-const handleTouchMove = (event) => {
+const handleTouchMove = event => {
   // 如果已经有其他项被滑动，先重置
   if (swipedItemId.value) {
     const deltaX = touchStartX.value - event.touches[0].clientX
@@ -162,18 +183,14 @@ const handleTouchMove = (event) => {
 }
 
 // 触摸结束
-const handleTouchEnd = (event) => {
+const handleTouchEnd = event => {
   const touchEndX = event.changedTouches[0].clientX
   const touchEndY = event.changedTouches[0].clientY
   const deltaX = touchStartX.value - touchEndX
   const deltaY = Math.abs(touchStartY.value - touchEndY)
-  
+
   // 水平滑动距离大于50且垂直滑动距离小于30
   if (deltaX > 50 && deltaY < 30) {
-    const itemWrapper = event.currentTarget
-    const itemId = itemWrapper.querySelector('.item-card').parentElement.getAttribute('data-id') || 
-                   Array.from(document.querySelectorAll('.item-wrapper')).findIndex(el => el === itemWrapper)
-    
     // 找到对应的item id
     const itemElement = event.currentTarget
     const index = Array.from(itemElement.parentElement.children).indexOf(itemElement)
@@ -325,11 +342,12 @@ onMounted(() => {
   border: none;
   cursor: pointer;
   display: flex;
+  border-radius: 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 500;
   color: white;
   transition: opacity 0.2s;
 }
@@ -339,11 +357,11 @@ onMounted(() => {
 }
 
 .action-update {
-  background: #4CAF50;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
 .action-delete {
-  background: #f44336;
+  background: linear-gradient(135deg, #a8a8a8 0%, #7a7a7a 100%);
 }
 
 .item-card {
@@ -354,7 +372,11 @@ onMounted(() => {
   display: flex;
   gap: 1rem;
   cursor: pointer;
-  transition: transform 0.3s ease, box-shadow 0.3s;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   z-index: 2;
 }
@@ -376,6 +398,16 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.item-image:hover {
+  transform: scale(1.05);
+}
+
+.item-image:active {
+  transform: scale(0.95);
 }
 
 .placeholder-icon {
@@ -419,6 +451,121 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+/* 图片预览弹窗 */
+.preview-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.preview-content {
+  background: white;
+  border-radius: 16px;
+  padding: 2rem;
+  max-width: 90%;
+  max-height: 90%;
+  overflow-y: auto;
+  position: relative;
+  animation: slideUp 0.3s;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(50px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.preview-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.1);
+  border: none;
+  font-size: 2rem;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  padding: 0;
+  line-height: 1;
+}
+
+.preview-close:hover {
+  background: rgba(0, 0, 0, 0.2);
+  transform: rotate(90deg);
+}
+
+.preview-image {
+  width: 300px;
+  height: 300px;
+  margin: 0 auto 1.5rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+}
+
+.preview-placeholder-icon {
+  font-size: 8rem;
+}
+
+.preview-info {
+  text-align: center;
+}
+
+.preview-info h3 {
+  font-size: 1.5rem;
+  color: #333;
+  margin: 0 0 1rem;
+}
+
+.preview-location {
+  font-size: 1.1rem;
+  color: #667eea;
+  margin: 0 0 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.preview-note {
+  font-size: 1rem;
+  color: #666;
+  line-height: 1.6;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 @media (max-width: 768px) {
   .search-header {
     padding: 0.75rem;
@@ -432,6 +579,29 @@ onMounted(() => {
   .placeholder-icon {
     font-size: 2rem;
   }
+
+  .preview-content {
+    padding: 1.5rem;
+    max-width: 95%;
+  }
+
+  .preview-image {
+    width: 250px;
+    height: 250px;
+  }
+
+  .preview-placeholder-icon {
+    font-size: 6rem;
+  }
+
+  .preview-info h3 {
+    font-size: 1.3rem;
+  }
+
+  .preview-close {
+    width: 36px;
+    height: 36px;
+    font-size: 1.8rem;
+  }
 }
 </style>
-

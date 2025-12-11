@@ -9,7 +9,7 @@
     </div>
 
     <div class="edit-content">
-      <form @submit.prevent="handleSubmit" class="edit-form">
+      <form class="edit-form" @submit.prevent="handleSubmit">
         <!-- 物品图片预览 -->
         <div class="image-preview">
           <span class="placeholder-icon">📦</span>
@@ -20,37 +20,37 @@
         <div class="form-section">
           <div class="form-group">
             <label class="form-label required">物品名称</label>
-            <input 
-              type="text" 
+            <input
               v-model="formData.name"
+              type="text"
               placeholder="请输入物品名称"
               maxlength="50"
               class="form-input"
-              :class="{ 'error': errors.name }"
+              :class="{ error: errors.name }"
               @input="clearError('name')"
-            >
+            />
             <span v-if="errors.name" class="error-message">{{ errors.name }}</span>
             <span class="char-count">{{ formData.name.length }}/50</span>
           </div>
 
           <div class="form-group">
             <label class="form-label required">存放位置</label>
-            <input 
-              type="text" 
+            <input
               v-model="formData.location"
+              type="text"
               placeholder="例如：书房书柜第二层"
               maxlength="100"
               class="form-input"
-              :class="{ 'error': errors.location }"
+              :class="{ error: errors.location }"
               @input="clearError('location')"
-            >
+            />
             <span v-if="errors.location" class="error-message">{{ errors.location }}</span>
             <span class="char-count">{{ formData.location.length }}/100</span>
           </div>
 
           <div class="form-group">
             <label class="form-label">备注说明</label>
-            <textarea 
+            <textarea
               v-model="formData.note"
               placeholder="可以添加一些补充说明..."
               maxlength="200"
@@ -114,12 +114,12 @@ const loadItem = () => {
 // 验证表单
 const validateForm = () => {
   let isValid = true
-  
+
   // 清空之前的错误
   errors.name = ''
   errors.location = ''
   errors.note = ''
-  
+
   // 验证物品名称
   if (!formData.name.trim()) {
     errors.name = '请输入物品名称'
@@ -131,7 +131,7 @@ const validateForm = () => {
     errors.name = '物品名称不能超过50个字符'
     isValid = false
   }
-  
+
   // 验证存放位置
   if (!formData.location.trim()) {
     errors.location = '请输入存放位置'
@@ -143,18 +143,18 @@ const validateForm = () => {
     errors.location = '存放位置不能超过100个字符'
     isValid = false
   }
-  
+
   // 验证备注（可选）
   if (formData.note.length > 200) {
     errors.note = '备注说明不能超过200个字符'
     isValid = false
   }
-  
+
   return isValid
 }
 
 // 清除单个字段的错误
-const clearError = (field) => {
+const clearError = field => {
   errors[field] = ''
 }
 
@@ -168,13 +168,13 @@ const handleSubmit = () => {
     }
     return
   }
-  
+
   const data = {
     name: formData.name.trim(),
     location: formData.location.trim(),
     note: formData.note.trim()
   }
-  
+
   if (isEditMode.value) {
     // 更新物品
     const updated = updateItem(route.params.id, data)
@@ -319,7 +319,7 @@ onMounted(() => {
 .form-textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 2px solid #e0e0e0;
+  border: 1px solid #e0e0e0;
   border-radius: 8px;
   font-size: 1rem;
   color: #333;
@@ -419,4 +419,3 @@ onMounted(() => {
   }
 }
 </style>
-

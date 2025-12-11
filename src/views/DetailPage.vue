@@ -29,7 +29,7 @@
           </div>
         </div>
 
-        <div class="info-item" v-if="item.note">
+        <div v-if="item.note" class="info-item">
           <label class="info-label">备注说明</label>
           <div class="info-value note">{{ item.note }}</div>
         </div>
@@ -39,7 +39,7 @@
           <div class="info-value time">{{ formatDate(item.createdAt) }}</div>
         </div>
 
-        <div class="info-item" v-if="item.updatedAt">
+        <div v-if="item.updatedAt" class="info-item">
           <label class="info-label">更新时间</label>
           <div class="info-value time">{{ formatDate(item.updatedAt) }}</div>
         </div>
@@ -110,7 +110,7 @@ const handleDelete = () => {
 }
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return '-'
   const date = new Date(dateString)
   return date.toLocaleString('zh-CN', {
@@ -174,15 +174,13 @@ onMounted(() => {
 }
 
 .detail-content {
-  padding: 1.5rem;
+  padding: 1rem;
 }
 
 .item-image-large {
   width: 100%;
-  max-width: 300px;
   height: 300px;
-  margin: 0 auto 2rem;
-  border-radius: 16px;
+  border-radius: 16px 16px 0 0;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
   align-items: center;
@@ -197,6 +195,7 @@ onMounted(() => {
 .info-section {
   background: white;
   border-radius: 12px;
+  margin-top: -16px;
   padding: 1.5rem;
   margin-bottom: 1.5rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -275,7 +274,7 @@ onMounted(() => {
 }
 
 .btn-update {
-  background: #4CAF50;
+  background: #4caf50;
   color: white;
 }
 
@@ -336,7 +335,6 @@ onMounted(() => {
 @media (max-width: 768px) {
   .item-image-large {
     height: 250px;
-    max-width: 250px;
   }
 
   .placeholder-icon {
@@ -344,8 +342,7 @@ onMounted(() => {
   }
 
   .action-buttons {
-    flex-direction: column;
+    flex-direction: row;
   }
 }
 </style>
-

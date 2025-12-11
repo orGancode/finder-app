@@ -4,13 +4,13 @@
     <div class="main-actions">
       <h1 class="app-title">物品查找助手</h1>
       <p class="app-subtitle">轻松记录，快速查找</p>
-      
+
       <div class="action-buttons">
         <button class="action-btn find-btn" @click="goToSearch">
           <span class="icon">🔍</span>
           <span class="label">找</span>
         </button>
-        
+
         <button class="action-btn add-btn" @click="goToAdd">
           <span class="icon">📦</span>
           <span class="label">放</span>
@@ -24,23 +24,25 @@
         <span class="icon">📤</span>
         导出数据
       </button>
-      
+
       <label class="data-btn import-btn">
         <span class="icon">📥</span>
         导入数据
-        <input 
-          type="file" 
-          accept=".json" 
-          @change="handleImport" 
-          style="display: none;"
+        <input
           ref="fileInput"
-        >
+          type="file"
+          accept=".json"
+          style="display: none"
+          @change="handleImport"
+        />
       </label>
     </div>
 
     <!-- 统计信息 -->
     <div class="stats">
-      <p>已记录 <strong>{{ itemCount }}</strong> 件物品</p>
+      <p>
+        已记录 <strong>{{ itemCount }}</strong> 件物品
+      </p>
     </div>
   </div>
 </template>
@@ -80,7 +82,7 @@ const handleExport = () => {
 }
 
 // 导入数据
-const handleImport = async (event) => {
+const handleImport = async event => {
   const file = event.target.files[0]
   if (!file) return
 
@@ -150,6 +152,7 @@ onMounted(() => {
   cursor: pointer;
   transition: all 0.3s ease;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  position: relative;
 }
 
 .action-btn:hover {
@@ -162,14 +165,21 @@ onMounted(() => {
 }
 
 .action-btn .icon {
-  font-size: 3rem;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  font-size: 6rem;
   margin-bottom: 0.5rem;
+  opacity: 0.3;
+  z-index: 0;
 }
 
 .action-btn .label {
-  font-size: 1.3rem;
+  font-size: 4rem;
   font-weight: 600;
   color: #333;
+  z-index: 1;
 }
 
 .find-btn:hover .label {
@@ -241,11 +251,11 @@ onMounted(() => {
   }
 
   .action-btn .icon {
-    font-size: 2.5rem;
+    font-size: 6rem;
   }
 
   .action-btn .label {
-    font-size: 1.1rem;
+    font-size: 4rem;
   }
 
   .data-management {
@@ -259,4 +269,3 @@ onMounted(() => {
   }
 }
 </style>
-
