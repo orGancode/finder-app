@@ -1,0 +1,120 @@
+/**
+ * 本地存储服务
+ * 用于管理物品数据的增删改查
+ */
+
+const STORAGE_KEY = 'finder_items'
+
+// 获取所有物品
+export const getItems = () => {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY)
+    return data ? JSON.parse(data) : []
+  } catch (error) {
+    console.error('读取数据失败:', error)
+    return []
+  }
+}
+
+// 保存所有物品
+export const saveItems = (items) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+    return true
+  } catch (error) {
+    console.error('保存数据失败:', error)
+    return false
+  }
+}
+
+// 添加物品
+export const addItem = (item) => {
+  const items = getItems()
+  const newItem = {
+    id: Date.now().toString(),
+    createdAt: new Date().toISOString(),
+    ...item
+  }
+  items.push(newItem)
+  saveItems(items)
+  return newItem
+}
+
+// 更新物品
+export const updateItem = (id, updates) => {
+  const items = getItems()
+  const index = items.findIndex(item => item.id === id)
+  if (index !== -1) {
+    items[index] = {
+      ...items[index],
+      ...updates,
+      updatedAt: new Date().toISOString()
+    }
+    saveItems(items)
+    return items[index]
+  }
+  return null
+}
+
+// 删除物品
+export const deleteItem = (id) => {
+  const items = getItems()
+  const filtered = items.filter(item => item.id !== id)
+  saveItems(filtered)
+  return filtered.length < items.length
+}
+
+// 根据ID获取物品
+export const getItemById = (id) => {
+  const items = getItems()
+  return items.find(item => item.id === id)
+}
+
+// 搜索物品
+export const searchItems = (keyword) => {
+  const items = getItems()
+  if (!keyword) return items
+  
+  const lowerKeyword = keyword.toLowerCase()
+  return items.filter(item => 
+    item.name?.toLowerCase().includes(lowerKeyword) ||
+    item.location?.toLowerCase().includes(lowerKeyword) ||
+    item.note?.toLowerCase().includes(lowerKeyword)
+  )
+}
+
+// 导出数据
+export const exportData = () => {
+  const items = getItems()
+  const dataStr = JSON.stringify(items, null, 2)
+  const blob = new Blob([dataStr], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `finder-data-${Date.now()}.json`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+// 导入数据
+export const importData = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result)
+        if (Array.isArray(data)) {
+          saveItems(data)
+          resolve(data)
+        } else {
+          reject(new Error('数据格式不正确'))
+        }
+      } catch (error) {
+        reject(error)
+      }
+    }
+    reader.onerror = reject
+    reader.readAsText(file)
+  })
+}
+
