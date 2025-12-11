@@ -1,12 +1,6 @@
 <template>
   <div class="detail-page">
-    <div class="detail-header">
-      <button class="back-btn" @click="goBack">
-        <span>←</span>
-      </button>
-      <h2 class="header-title">物品详情</h2>
-      <div class="header-spacer"></div>
-    </div>
+    <PageHeader title="物品详情" back-path="/search" />
 
     <div v-if="item" class="detail-content">
       <!-- 物品图片 -->
@@ -80,6 +74,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getItemById, deleteItem } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
+import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -90,11 +85,6 @@ const showPreview = ref(false)
 const loadItem = () => {
   const id = route.params.id
   item.value = getItemById(id)
-}
-
-// 返回
-const goBack = () => {
-  router.push('/search')
 }
 
 // 跳转到编辑页
@@ -143,49 +133,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.detail-page {
-  min-height: 100vh;
-  background: #f5f5f5;
-}
-
-.detail-header {
-  background: white;
-  padding: 1rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.back-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  color: #667eea;
-  padding: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.back-btn:active {
-  transform: scale(0.9);
-}
-
-.header-title {
-  font-size: 1.2rem;
-  margin: 0;
-  color: #333;
-  font-weight: 600;
-}
-
-.header-spacer {
-  width: 48px;
-}
-
 .detail-content {
   padding: 1rem;
 }
@@ -231,7 +178,7 @@ onMounted(() => {
 }
 
 .info-item {
-  padding: 1rem 0;
+  padding: 0.5rem 0;
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -344,7 +291,7 @@ onMounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.9);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,12 +1,6 @@
 <template>
   <div class="edit-page">
-    <div class="edit-header">
-      <button class="back-btn" @click="goBack">
-        <span>←</span>
-      </button>
-      <h2 class="header-title">{{ isEditMode ? '编辑物品' : '添加物品' }}</h2>
-      <div class="header-spacer"></div>
-    </div>
+    <PageHeader :title="isEditMode ? '编辑物品' : '添加物品'" @back="goBack" />
 
     <div class="edit-content">
       <form class="edit-form" @submit.prevent="handleSubmit">
@@ -100,6 +94,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getItemById, addItem, updateItem } from '../utils/storage'
 import { compressImage } from '../utils/imageHelper'
+import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -291,47 +286,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.edit-page {
-  min-height: 100vh;
-  background: #f5f5f5;
-}
-
-.edit-header {
-  background: white;
-  padding: 1rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.back-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  color: #667eea;
-  padding: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.header-title {
-  font-size: 1.2rem;
-  margin: 0;
-  color: #333;
-  font-weight: 600;
-}
-
-.header-spacer {
-  width: 48px;
-}
-
 .edit-content {
   padding: 1.5rem;
+  flex: 1;
+  overflow: auto;
 }
 
 .image-preview {

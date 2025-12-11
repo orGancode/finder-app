@@ -1,16 +1,14 @@
 <template>
   <div class="hello-world">
     <h2>{{ msg }}</h2>
-    
+
     <div class="counter-section">
       <button type="button" @click="decrement">-</button>
       <span class="count">{{ count }}</span>
       <button type="button" @click="increment">+</button>
     </div>
 
-    <p class="tip">
-      编辑 <code>src/components/HelloWorld.vue</code> 来测试热更新
-    </p>
+    <p class="tip">编辑 <code>src/components/HelloWorld.vue</code> 来测试热更新</p>
 
     <div class="links">
       <a href="https://cn.vuejs.org/" target="_blank" rel="noopener">Vue 文档</a>
@@ -134,5 +132,3 @@ code {
   transform: translateY(-2px);
 }
 </style>
-
-

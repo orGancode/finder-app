@@ -1,10 +1,7 @@
 <template>
   <div class="search-page">
-    <!-- 吸顶搜索框 -->
-    <div class="search-header">
-      <button class="back-btn" @click="goBack">
-        <span>←</span>
-      </button>
+    <!-- 页头 -->
+    <PageHeader :show-back="true" back-path="/">
       <div class="search-box">
         <span class="search-icon">🔍</span>
         <input
@@ -16,7 +13,7 @@
         />
         <button v-if="keyword" class="clear-btn" @click="clearSearch">×</button>
       </div>
-    </div>
+    </PageHeader>
 
     <!-- 物品列表 -->
     <div class="items-list">
@@ -32,11 +29,6 @@
         class="item-wrapper"
         @click="goToDetail(item.id)"
       >
-        <!-- 物品图片 -->
-        <div v-if="item.image" class="item-image">
-          <img :src="item.image" alt="物品图片" class="item-real-image" />
-        </div>
-
         <!-- 物品卡片 -->
         <div class="item-card">
           <!-- 物品信息 -->
@@ -67,6 +59,10 @@
             <button class="action-delete" @click.stop="confirmDelete(item.id)">删除</button>
           </div>
         </div>
+        <!-- 物品图片 -->
+        <div v-if="item.image" class="item-image">
+          <img :src="item.image" alt="物品图片" class="item-real-image" />
+        </div>
       </div>
     </div>
   </div>
@@ -77,6 +73,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getItems, deleteItem, searchItems } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
+import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
 const keyword = ref('')
@@ -95,11 +92,6 @@ const filteredItems = computed(() => {
 // 加载物品列表
 const loadItems = () => {
   items.value = getItems()
-}
-
-// 返回首页
-const goBack = () => {
-  router.push('/')
 }
 
 // 跳转到详情页
@@ -190,46 +182,17 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.search-page {
-  min-height: 100vh;
-  background: #f5f5f5;
-}
-
-.search-header {
-  position: sticky;
-  top: 0;
-  background: white;
-  padding: 1rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  z-index: 100;
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.back-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  color: #667eea;
-  padding: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .search-box {
-  flex: 1;
   display: flex;
   align-items: center;
   background: #f5f5f5;
   border-radius: 25px;
-  padding: 0.75rem 1rem;
+  padding: 4px 12px;
   gap: 0.5rem;
 }
 
 .search-icon {
-  font-size: 1.2rem;
+  font-size: 1rem;
 }
 
 .search-input {
@@ -290,10 +253,10 @@ onMounted(() => {
 
 .item-wrapper {
   position: relative;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.8rem;
   border-radius: 12px;
   background: white;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -343,7 +306,9 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  position: relative;
+  z-index: 3;
+  margin-top: -0.75rem;
   transition: opacity 0.2s;
   overflow: hidden;
 }
@@ -523,10 +488,6 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
-  .search-header {
-    padding: 0.75rem;
-  }
-
   .placeholder-icon {
     font-size: 3.5rem;
   }
