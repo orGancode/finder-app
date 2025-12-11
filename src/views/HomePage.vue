@@ -53,7 +53,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getItems, exportData, importData } from '../utils/storage'
+import { getItems, exportData, importData, ensureStorageReady } from '../utils/storage'
 import { useToast } from '../composables/useToast'
 
 const router = useRouter()
@@ -62,30 +62,20 @@ const itemCount = ref(0)
 const fileInput = ref(null)
 const storageSize = ref('0 KB')
 
-// 计算localStorage占用大小
+// 更精确计算占用大小：基于当前 items 的 JSON 字节数
 const calculateStorageSize = () => {
   try {
-    // 计算所有localStorage数据的大小
-    let totalSize = 0
-    for (const key in localStorage) {
-      if (Object.prototype.hasOwnProperty.call(localStorage, key)) {
-        const value = localStorage.getItem(key)
-        if (value) {
-          // 每个字符在UTF-16中占用2字节
-          totalSize += key.length + value.length
-        }
-      }
-    }
+    const items = getItems() || []
+    const jsonStr = JSON.stringify(items)
+    const bytes = new TextEncoder().encode(jsonStr).length
 
-    // 转换为合适的单位
-    const sizeInKB = (totalSize * 2) / 1024
-    const sizeInMB = sizeInKB / 1024
+    const kb = bytes / 1024
+    const mb = kb / 1024
 
-    if (sizeInMB >= 1) {
-      return `${sizeInMB.toFixed(2)} MB`
-    } else {
-      return `${sizeInKB.toFixed(2)} KB`
+    if (mb >= 1) {
+      return `${mb.toFixed(2)} MB`
     }
+    return `${kb.toFixed(2)} KB`
   } catch (error) {
     console.error('计算存储大小失败:', error)
     return '0 KB'
@@ -110,13 +100,13 @@ const goToAdd = () => {
 }
 
 // 导出数据
-const handleExport = () => {
+const handleExport = async () => {
   if (!confirm('确定要导出数据吗？')) {
     return
   }
 
   try {
-    exportData()
+    await exportData()
     success('数据导出成功！')
   } catch (err) {
     error('导出失败：' + err.message)
@@ -145,7 +135,8 @@ const handleImport = async event => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await ensureStorageReady()
   loadItemCount()
 })
 </script>

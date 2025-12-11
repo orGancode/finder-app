@@ -11,6 +11,7 @@
     "format": "prettier --write src/"
   },
   "dependencies": {
+    "localforage": "^1.10.0",
     "vue": "^3.4.0",
     "vue-router": "^4.6.3"
   },

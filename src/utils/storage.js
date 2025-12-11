@@ -3,82 +3,114 @@
  * 用于管理物品数据的增删改查
  */
 
+import localforage from 'localforage'
+
 const STORAGE_KEY = 'finder_items'
 
-// 获取所有物品
-export const getItems = () => {
+localforage.config({
+  name: 'finder-app',
+  storeName: 'items'
+})
+
+let cache = []
+
+// 初始化 & 迁移 localStorage 数据到 IndexedDB
+const readyPromise = (async () => {
   try {
-    const data = localStorage.getItem(STORAGE_KEY)
-    return data ? JSON.parse(data) : []
+    // 如果已有 IndexedDB 数据，直接使用
+    const existing = await localforage.getItem(STORAGE_KEY)
+    if (existing && Array.isArray(existing)) {
+      cache = existing
+      return
+    }
+
+    // 尝试从 localStorage 迁移
+    const localData = localStorage.getItem(STORAGE_KEY)
+    if (localData) {
+      try {
+        const parsed = JSON.parse(localData)
+        if (Array.isArray(parsed)) {
+          cache = parsed
+          await localforage.setItem(STORAGE_KEY, cache)
+          localStorage.removeItem(STORAGE_KEY)
+          return
+        }
+      } catch (err) {
+        console.error('迁移 localStorage 数据失败:', err)
+      }
+    }
+
+    // 如果都没有，就初始化为空
+    const fresh = await localforage.getItem(STORAGE_KEY)
+    cache = Array.isArray(fresh) ? fresh : []
   } catch (error) {
-    console.error('读取数据失败:', error)
-    return []
+    console.error('初始化存储失败:', error)
+    cache = []
   }
-}
+})()
+
+export const ensureStorageReady = () => readyPromise
+
+// 获取所有物品（从内存缓存）
+export const getItems = () => cache
 
 // 保存所有物品
 export const saveItems = items => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
-    return true
-  } catch (error) {
-    console.error('保存数据失败:', error)
-    return false
-  }
+  cache = [...items]
+  localforage.setItem(STORAGE_KEY, cache).catch(err => {
+    console.error('保存数据失败:', err)
+  })
+  return true
 }
 
 // 添加物品
 export const addItem = item => {
-  const items = getItems()
   const newItem = {
     id: Date.now().toString(),
     createdAt: new Date().toISOString(),
     ...item
   }
-  items.push(newItem)
-  saveItems(items)
+  cache.push(newItem)
+  saveItems(cache)
   return newItem
 }
 
 // 更新物品
 export const updateItem = (id, updates) => {
-  const items = getItems()
-  const index = items.findIndex(item => item.id === id)
+  const index = cache.findIndex(item => item.id === id)
   if (index !== -1) {
-    items[index] = {
-      ...items[index],
+    cache[index] = {
+      ...cache[index],
       ...updates,
       updatedAt: new Date().toISOString()
     }
-    saveItems(items)
-    return items[index]
+    saveItems(cache)
+    return cache[index]
   }
   return null
 }
 
 // 删除物品
 export const deleteItem = id => {
-  const items = getItems()
-  const filtered = items.filter(item => item.id !== id)
-  saveItems(filtered)
-  return filtered.length < items.length
+  const filtered = cache.filter(item => item.id !== id)
+  const deleted = filtered.length < cache.length
+  if (deleted) {
+    saveItems(filtered)
+  }
+  return deleted
 }
 
 // 根据ID获取物品
-export const getItemById = id => {
-  const items = getItems()
-  return items.find(item => item.id === id)
-}
+export const getItemById = id => cache.find(item => item.id === id)
 
 // 搜索物品（支持模糊搜索和多关键词）
 export const searchItems = keyword => {
-  const items = getItems()
-  if (!keyword || !keyword.trim()) return items
+  if (!keyword || !keyword.trim()) return cache
 
   // 支持多个关键词搜索（空格分隔）
   const keywords = keyword.toLowerCase().trim().split(/\s+/)
 
-  return items.filter(item => {
+  return cache.filter(item => {
     const searchText = [item.name || '', item.location || '', item.note || '']
       .join(' ')
       .toLowerCase()
@@ -89,7 +121,8 @@ export const searchItems = keyword => {
 }
 
 // 导出数据
-export const exportData = () => {
+export const exportData = async () => {
+  await ensureStorageReady()
   const items = getItems()
   const dataStr = JSON.stringify(items, null, 2)
   const blob = new Blob([dataStr], { type: 'application/json' })
@@ -112,7 +145,7 @@ export const exportData = () => {
 export const importData = file => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = e => {
+    reader.onload = async e => {
       try {
         const data = JSON.parse(e.target.result)
         if (Array.isArray(data)) {

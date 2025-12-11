@@ -88,7 +88,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getItems, deleteItem, searchItems } from '../utils/storage'
+import { getItems, deleteItem, searchItems, ensureStorageReady } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
@@ -258,7 +258,8 @@ const handleTouchEnd = event => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await ensureStorageReady()
   loadItems()
 })
 </script>

@@ -92,7 +92,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { getItemById, addItem, updateItem } from '../utils/storage'
+import { getItemById, addItem, updateItem, ensureStorageReady } from '../utils/storage'
 import { compressImage } from '../utils/imageHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
@@ -282,7 +282,8 @@ const goBack = () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await ensureStorageReady()
   loadItem()
 })
 </script>

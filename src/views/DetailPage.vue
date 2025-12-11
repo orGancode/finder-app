@@ -72,7 +72,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { getItemById, deleteItem } from '../utils/storage'
+import { getItemById, deleteItem, ensureStorageReady } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
 import { useToast } from '../composables/useToast'
 import PageHeader from '../components/PageHeader.vue'
@@ -127,7 +127,8 @@ const closeImagePreview = () => {
   showPreview.value = false
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await ensureStorageReady()
   loadItem()
 })
 </script>
