@@ -106,6 +106,7 @@ import {
 } from '../utils/storage'
 import { compressImage } from '../utils/imageHelper'
 import { useToast } from '../composables/useToast'
+import { getDeviceInfo } from '../utils/deviceHelper'
 import PageHeader from '../components/PageHeader.vue'
 
 const router = useRouter()
@@ -255,13 +256,17 @@ const handleSubmit = async () => {
     return
   }
 
+  // 获取设备信息
+  const deviceInfo = getDeviceInfo()
+  debugger
   const data = {
     name: formData.name.trim(),
     location: formData.location.trim(),
     note: formData.note.trim(),
     image: '', // 移除旧字段
     imageUrl: formData.imageUrl || '',
-    thumb: formData.thumb || ''
+    thumb: formData.thumb || '',
+    device: deviceInfo?.device // 添加设备信息
   }
 
   if (isEditMode.value) {

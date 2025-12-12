@@ -49,8 +49,6 @@
                   {{ item.location }}
                 </p>
               </h3>
-              <p v-if="item.note" class="item-note">{{ item.note }}</p>
-              <p class="item-time">{{ formatDateTime(item.createdAt) }}</p>
             </div>
 
             <!-- 左滑操作按钮 -->
@@ -63,6 +61,7 @@
           <div v-if="item.imageUrl || item.thumb" class="item-image">
             <img :src="item.imageUrl || item.thumb" alt="物品图片" class="item-real-image" />
           </div>
+          <p class="item-time">{{ formatDateTime(item.createdAt) }}</p>
         </div>
 
         <!-- 加载提示 -->
@@ -457,6 +456,13 @@ onMounted(async () => {
   font-size: 0.85rem;
   color: #8330cc;
   text-align: right;
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: 4;
+  background: linear-gradient(-90deg, rgba(255, 255, 255, 0.8) 46%, transparent);
+  padding-right: 0.75rem;
+  padding-left: 5rem;
 }
 
 /* 图片预览弹窗 */

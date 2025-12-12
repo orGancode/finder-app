@@ -17,10 +17,12 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:4173',
+        // target: 'http://47.98.166.84:4173',
         changeOrigin: true
       },
       '/uploads': {
         target: 'http://localhost:4173',
+        // target: 'http://47.98.166.84:4173',
         changeOrigin: true
       }
     }

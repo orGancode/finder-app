@@ -36,12 +36,15 @@
 
         <div class="info-item">
           <label class="info-label">存放时间</label>
-          <div class="info-value time">{{ formatDate(item.createdAt) }}</div>
+          <div class="info-value time">{{ formatDate(item.updatedAt || item.createdAt) }}</div>
         </div>
 
-        <div v-if="item.updatedAt" class="info-item">
-          <label class="info-label">更新时间</label>
-          <div class="info-value time">{{ formatDate(item.updatedAt) }}</div>
+        <div v-if="item.device" class="info-item">
+          <label class="info-label">操作设备</label>
+          <div class="info-value device">
+            <span class="device-icon">📱</span>
+            {{ item.device || '未知设备' }}
+          </div>
         </div>
       </div>
 
@@ -238,6 +241,17 @@ onMounted(async () => {
 .info-value.time {
   color: #666;
   font-size: 1rem;
+}
+
+.info-value.device {
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.device-icon {
+  font-size: 1.2rem;
 }
 
 .action-buttons {
