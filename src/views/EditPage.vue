@@ -194,7 +194,8 @@ const handleImageUpload = async event => {
 // 删除图片
 const removeImage = () => {
   if (confirm('确定要删除这张图片吗？')) {
-    formData.image = ''
+    formData.thumb = ''
+    formData.imageUrl = ''
   }
 }
 
@@ -258,7 +259,6 @@ const handleSubmit = async () => {
 
   // 获取设备信息
   const deviceInfo = getDeviceInfo()
-  debugger
   const data = {
     name: formData.name.trim(),
     location: formData.location.trim(),
@@ -273,7 +273,6 @@ const handleSubmit = async () => {
     // 更新物品
     const updated = await updateItem(route.params.id, data)
     if (updated) {
-      await fetchItems()
       success('更新成功！')
       router.push(`/item/${route.params.id}`)
     } else {
@@ -283,7 +282,6 @@ const handleSubmit = async () => {
     // 添加物品
     const newItem = await addItem(data)
     if (newItem) {
-      await fetchItems()
       success('添加成功！')
       router.push('/search')
     } else {
@@ -317,7 +315,8 @@ onMounted(async () => {
 .image-preview {
   position: relative;
   width: 100%;
-  height: 150px;
+  min-height: 150px;
+  max-height: 300px;
   padding-bottom: 1rem;
   border-radius: 16px 16px 0 0;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -350,7 +349,10 @@ onMounted(async () => {
 
 .preview-image {
   width: 100%;
+  height: 100%;
+  max-height: 280px;
   object-fit: contain;
+  cursor: pointer;
 }
 
 .remove-image-btn {

@@ -40,7 +40,6 @@
         </div>
 
         <div v-if="item.device" class="info-item">
-          <label class="info-label">操作设备</label>
           <div class="info-value device">
             <span class="device-icon">📱</span>
             {{ item.device || '未知设备' }}
@@ -119,10 +118,11 @@ const confirmDelete = () => {
 }
 
 // 删除物品
-const handleDelete = () => {
-  const result = deleteItem(item.value.id)
+const handleDelete = async () => {
+  const result = await deleteItem(item.value.id)
   if (result) {
     showSuccess('删除成功！')
+    await fetchItems() // 刷新缓存
     router.push('/search')
   }
 }
