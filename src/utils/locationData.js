@@ -27,6 +27,20 @@ export const FURNITURE_OPTIONS = [
   { value: '储物柜', label: '储物柜' }
 ]
 
+// 物品分类列表
+export const CATEGORY_OPTIONS = [
+  { value: '电子产品', label: '电子产品', key: 1 },
+  { value: '衣物鞋帽', label: '衣物鞋帽', key: 2 },
+  { value: '书籍文具', label: '书籍文具', key: 3 },
+  { value: '厨房用品', label: '厨房用品', key: 4 },
+  { value: '日用百货', label: '日用百货', key: 5 },
+  { value: '运动器材', label: '运动器材', key: 6 },
+  { value: '工具五金', label: '工具五金', key: 7 },
+  { value: '医药保健', label: '医药保健', key: 8 },
+  { value: '玩具娱乐', label: '玩具娱乐', key: 9 },
+  { value: '其他', label: '其他', key: 10 }
+]
+
 // 构造存储在 item.location 字段中的字符串
 // 目前格式约定为：`房间 - 家具 - 详细描述`
 export function buildLocation(room, furniture, detail = '') {

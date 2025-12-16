@@ -122,13 +122,14 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { getItems, fetchItems, deleteItem, searchItems, ensureStorageReady } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
 import { useToast } from '../composables/useToast'
 import { ROOM_OPTIONS } from '../utils/locationData'
 
 const router = useRouter()
+const route = useRoute()
 const { success } = useToast()
 const keyword = ref('')
 const items = ref([])
@@ -335,6 +336,13 @@ const handleTouchEnd = event => {
 onMounted(async () => {
   await ensureStorageReady()
   await loadItems()
+
+  // 检查路由参数，如果有 keyword 参数，自动填充并触发搜索
+  if (route.query.keyword) {
+    keyword.value = route.query.keyword
+    hasSearched.value = true
+    currentPage.value = 1
+  }
 })
 </script>
 

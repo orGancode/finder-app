@@ -84,7 +84,6 @@
           <div class="location-info">
             <h2 class="location-label">当前位置</h2>
             <p class="location-main">{{ item.location || '未设置位置' }}</p>
-            <p v-if="item.note" class="location-detail">{{ item.note }}</p>
           </div>
         </div>
 
@@ -443,12 +442,6 @@ onMounted(async () => {
   margin: 0 0 0.25rem 0;
   line-height: 1.4;
   word-break: break-word;
-}
-
-.location-detail {
-  font-size: 0.875rem;
-  color: #6b7280;
-  margin: 0;
 }
 
 /* Section Title */

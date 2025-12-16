@@ -48,18 +48,26 @@
 
         <!-- Form Fields -->
         <div class="form-section">
-          <!-- Item Name -->
+          <!-- Item Name & Category -->
           <div class="form-group">
             <label class="form-label">物品名称</label>
-            <input
-              v-model="formData.name"
-              type="text"
-              placeholder="例如：蓝色旅行箱"
-              maxlength="20"
-              class="form-input"
-              :class="{ error: errors.name }"
-              @input="clearError('name')"
-            />
+            <div class="location-selectors">
+              <input
+                v-model="formData.name"
+                type="text"
+                placeholder="例如：蓝色旅行箱"
+                maxlength="20"
+                class="form-input"
+                :class="{ error: errors.name }"
+                @input="clearError('name')"
+              />
+              <CustomSelect
+                v-model="formData.category"
+                :options="categoryOptions"
+                placeholder="分类"
+                class="category-select"
+              />
+            </div>
             <span v-if="errors.name" class="error-message">{{ errors.name }}</span>
           </div>
 
@@ -68,10 +76,14 @@
             <label class="form-label">存放位置</label>
             <div class="location-selectors">
               <CustomSelect v-model="formData.room" :options="roomOptions" placeholder="选择房间" />
-              <CustomSelect
+              <input
                 v-model="formData.furniture"
-                :options="furnitureOptions"
-                placeholder="选择家具"
+                type="text"
+                placeholder="例如：玄关柜"
+                maxlength="10"
+                class="form-input"
+                :class="{ error: errors.furniture }"
+                @input="clearError('furniture')"
               />
             </div>
             <div class="location-detail">
@@ -181,12 +193,7 @@ import { compressImage } from '../utils/imageHelper'
 import { useToast } from '../composables/useToast'
 import { getDeviceInfo } from '../utils/deviceHelper'
 import CustomSelect from '../components/CustomSelect.vue'
-import {
-  ROOM_OPTIONS,
-  FURNITURE_OPTIONS,
-  parseLocation,
-  buildLocation
-} from '../utils/locationData'
+import { ROOM_OPTIONS, CATEGORY_OPTIONS, parseLocation, buildLocation } from '../utils/locationData'
 
 const router = useRouter()
 const route = useRoute()
@@ -198,12 +205,13 @@ const newTag = ref('')
 
 const isEditMode = computed(() => !!route.params.id)
 
-// 统一使用公共的房间 / 家具选项
+// 统一使用公共的房间 / 分类选项
 const roomOptions = ROOM_OPTIONS
-const furnitureOptions = FURNITURE_OPTIONS
+const categoryOptions = CATEGORY_OPTIONS
 
 const formData = reactive({
   name: '',
+  category: '',
   room: '',
   furniture: '',
   locationDetail: '',
@@ -242,6 +250,7 @@ const loadItem = async () => {
     const item = getItemById(route.params.id)
     if (item) {
       formData.name = item.name || ''
+      formData.category = item.category || ''
       formData.note = item.note || ''
       formData.thumb = item.thumb || item.image || ''
       formData.imageUrl = item.imageUrl || ''
@@ -301,14 +310,6 @@ const handleImageUpload = async event => {
   // 清空文件输入
   if (fileInput.value) {
     fileInput.value.value = ''
-  }
-}
-
-// 删除图片
-const removeImage = () => {
-  if (confirm('确定要删除这张图片吗？')) {
-    formData.thumb = ''
-    formData.imageUrl = ''
   }
 }
 
@@ -400,6 +401,7 @@ const handleSubmit = async () => {
     const deviceInfo = getDeviceInfo()
     const data = {
       name: formData.name.trim(),
+      category: formData.category || '',
       location: location,
       note: formData.note.trim(),
       imageUrl: formData.imageUrl || '',
@@ -436,11 +438,7 @@ const handleSubmit = async () => {
 
 // 返回
 const goBack = () => {
-  if (isEditMode.value) {
-    router.push(`/item/${route.params.id}`)
-  } else {
-    router.push('/')
-  }
+  router.back()
 }
 
 onMounted(async () => {

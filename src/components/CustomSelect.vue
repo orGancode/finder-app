@@ -1,5 +1,5 @@
 <template>
-  <div ref="selectRef" class="custom-select" :class="{ open: isOpen, 'dropup': dropUp }">
+  <div ref="selectRef" class="custom-select" :class="{ open: isOpen, dropup: dropUp }">
     <div ref="triggerRef" class="select-trigger" @click="toggleDropdown">
       <span class="select-value" :class="{ placeholder: !modelValue }">
         {{ displayValue }}
@@ -79,18 +79,18 @@ const displayValue = computed(() => {
 // 检查下拉框位置，决定是否向上展开
 const checkDropdownPosition = async () => {
   await nextTick()
-  
+
   if (!triggerRef.value || !isOpen.value) return
 
   const triggerRect = triggerRef.value.getBoundingClientRect()
   const viewportHeight = window.innerHeight
   const dropdownHeight = 240 + 16 // 最大高度 + 间距
-  
+
   // 计算下方剩余空间
   const spaceBelow = viewportHeight - triggerRect.bottom
   // 计算上方剩余空间
   const spaceAbove = triggerRect.top
-  
+
   // 如果下方空间不足且上方空间更大，则向上展开
   if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
     dropUp.value = true
@@ -200,6 +200,7 @@ onBeforeUnmount(() => {
 
 .select-value {
   font-size: 0.9375rem;
+  line-height: 1rem;
   color: #1f2937;
   font-weight: 500;
 }
@@ -210,8 +211,8 @@ onBeforeUnmount(() => {
 }
 
 .select-arrow {
-  width: 20px;
-  height: 20px;
+  width: 1rem;
+  height: 1rem;
   color: #6b7280;
   transition: transform 0.2s;
   flex-shrink: 0;

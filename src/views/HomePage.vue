@@ -50,7 +50,7 @@
             v-for="category in categories"
             :key="category.id"
             class="category-item"
-            @click="goToSearch"
+            @click="goToSearchWithLocation(category.name)"
           >
             <div class="category-icon"></div>
             <span class="category-name">{{ category.name }}</span>
@@ -208,6 +208,14 @@ const goToProfile = () => {
 // 跳转到搜索页面
 const goToSearch = () => {
   router.push('/search')
+}
+
+// 跳转到搜索页面并带位置参数
+const goToSearchWithLocation = location => {
+  router.push({
+    path: '/search',
+    query: { keyword: location }
+  })
 }
 
 // 跳转到新增页面
