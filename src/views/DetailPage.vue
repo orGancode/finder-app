@@ -64,7 +64,9 @@
 
         <!-- Header Info -->
         <div class="header-info">
-          <div class="item-category">生活用品</div>
+          <div v-for="tag in item.tags" :key="tag" class="item-category">
+            {{ tag }}
+          </div>
           <h1 class="item-title">{{ item.name }}</h1>
           <p class="item-date">录入于 {{ formatDate(item.createdAt) }}</p>
         </div>
