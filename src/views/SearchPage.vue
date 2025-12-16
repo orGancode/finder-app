@@ -1,26 +1,62 @@
 <template>
   <div class="search-page">
     <!-- 页头 -->
-    <PageHeader :show-back="true" back-path="/">
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
+    <div class="top-header">
+      <button class="back-btn" @click="router.back()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path
+            d="M19 12H5M12 19l-7-7 7-7"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="11" cy="11" r="8" stroke-width="2" />
+          <path d="M21 21l-4.35-4.35" stroke-width="2" stroke-linecap="round" />
+        </svg>
         <input
+          ref="searchInputRef"
           v-model="keyword"
           type="text"
-          placeholder="搜索物品名称、位置或备注..."
           class="search-input"
-          @input="handleSearch"
+          placeholder="搜索物品名称或位置..."
+          @focus="handleFocus"
+          @blur="handleBlur"
+          @keyup.enter="handleEnterSearch"
         />
-        <button v-if="keyword" class="clear-btn" @click="clearSearch">×</button>
+        <button v-if="isFocused" class="cancel-btn" @click="handleCancel">取消</button>
+        <div v-else class="barcode-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M2 6h2v12H2V6zm3 0h1v12H5V6zm2 0h2v12H7V6zm3 0h1v12h-1V6zm2 0h3v12h-3V6zm4 0h1v12h-1V6zm2 0h2v12h-2V6zm3 0h1v12h-1V6z"
+            />
+          </svg>
+        </div>
       </div>
-    </PageHeader>
+    </div>
+
+    <!-- 位置标签 -->
+    <div v-if="isFocused && !hasSearched" class="location-tags">
+      <div
+        v-for="room in locationOptions"
+        :key="room.key"
+        class="location-tag"
+        @click="handleLocationClick(room.value)"
+      >
+        {{ room.label }}
+      </div>
+    </div>
+
     <div ref="contentRef" class="search-content" @scroll="handleScroll">
       <!-- 物品列表 -->
-      <div class="items-list">
+      <div v-if="!isFocused || hasSearched" class="items-list">
         <div v-if="filteredItems.length === 0" class="empty-state">
-          <span class="empty-icon">📭</span>
-          <p>{{ keyword ? '未找到相关物品' : '还没有记录物品' }}</p>
-          <button v-if="!keyword" class="add-first-btn" @click="goToAdd">添加第一个物品</button>
+          <span class="empty-icon"></span>
+          <p>{{ hasSearched ? '未找到相关物品' : '还没有记录物品' }}</p>
+          <button v-if="!hasSearched" class="add-first-btn" @click="goToAdd">添加第一个物品</button>
         </div>
 
         <div
@@ -90,13 +126,21 @@ import { useRouter } from 'vue-router'
 import { getItems, fetchItems, deleteItem, searchItems, ensureStorageReady } from '../utils/storage'
 import { formatDateTime } from '../utils/dateHelper'
 import { useToast } from '../composables/useToast'
-import PageHeader from '../components/PageHeader.vue'
+import { ROOM_OPTIONS } from '../utils/locationData'
 
 const router = useRouter()
 const { success } = useToast()
 const keyword = ref('')
 const items = ref([])
 const swipedItemId = ref(null)
+
+// 搜索相关状态
+const isFocused = ref(false)
+const hasSearched = ref(false)
+const searchInputRef = ref(null)
+
+// 位置选项
+const locationOptions = ROOM_OPTIONS
 
 // 分页相关状态
 const pageSize = 10 // 每页显示数量
@@ -111,7 +155,7 @@ const touchStartY = ref(0)
 
 // 所有物品列表（按时间倒序排列）
 const allFilteredItems = computed(() => {
-  const list = keyword.value ? searchItems(keyword.value) : items.value
+  const list = hasSearched.value && keyword.value ? searchItems(keyword.value) : items.value
   // 按创建时间倒序排列（最新的在前面）
   return [...list].sort((a, b) => {
     const timeA = new Date(a.createdAt).getTime()
@@ -193,15 +237,45 @@ const goToAdd = () => {
   router.push('/add')
 }
 
-// 搜索处理
-const handleSearch = () => {
-  // 实时搜索，computed会自动更新
-  currentPage.value = 1 // 重置页码
+// 搜索框聚焦
+const handleFocus = () => {
+  isFocused.value = true
 }
 
-// 清除搜索
-const clearSearch = () => {
+// 搜索框失焦
+const handleBlur = () => {
+  // 延迟执行，确保点击事件能够先触发
+  setTimeout(() => {
+    isFocused.value = false
+  }, 200)
+}
+
+// 点击位置标签
+const handleLocationClick = locationName => {
+  keyword.value = locationName
+  hasSearched.value = true
+  isFocused.value = false
+  currentPage.value = 1
+}
+
+// 回车搜索
+const handleEnterSearch = () => {
+  if (keyword.value.trim()) {
+    hasSearched.value = true
+    isFocused.value = false
+    currentPage.value = 1
+  }
+}
+
+// 取消搜索
+const handleCancel = () => {
   keyword.value = ''
+  hasSearched.value = false
+  isFocused.value = false
+  currentPage.value = 1
+  if (searchInputRef.value) {
+    searchInputRef.value.blur()
+  }
 }
 
 // 确认删除
@@ -265,30 +339,70 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.search-box {
+.search-page {
+  background-color: #f9fafb;
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem;
+  }
+  .back-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(10px);
+    border: none;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .back-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
+  }
+}
+
+.search-content {
+  background: transparent;
+}
+
+/* 与首页保持一致的搜索条样式 */
+.search-bar {
+  position: relative;
   display: flex;
   align-items: center;
-  background: #f5f5f5;
-  border-radius: 25px;
-  padding: 4px 12px;
-  gap: 0.5rem;
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  gap: 0.75rem;
 }
 
 .search-icon {
-  font-size: 1rem;
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  flex-shrink: 0;
 }
 
 .search-input {
   flex: 1;
   border: none;
-  background: none;
+  background: transparent;
   outline: none;
-  font-size: 1rem;
-  color: #333;
+  font-size: 0.9375rem;
+  color: #1f2937;
 }
 
 .search-input::placeholder {
-  color: #999;
+  color: #9ca3af;
 }
 
 .clear-btn {
@@ -304,6 +418,63 @@ onMounted(async () => {
   justify-content: center;
 }
 
+.barcode-btn {
+  width: 24px;
+  height: 24px;
+  background: #d1fae5;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #10b981;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.barcode-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.cancel-btn {
+  background: none;
+  border: none;
+  color: #10b981;
+  font-size: 0.9375rem;
+  padding: 0 0.5rem;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+/* 位置标签 */
+.location-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #f9fafb;
+}
+
+.location-tag {
+  padding: 0.3rem 0.6rem;
+  background: white;
+  border-radius: 8px;
+  color: #42bb99;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  user-select: none;
+}
+
+.location-tag:active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  transform: scale(0.95);
+}
+
 .items-list {
   padding: 1rem;
 }
@@ -315,9 +486,14 @@ onMounted(async () => {
 }
 
 .empty-icon {
-  font-size: 4rem;
   display: block;
   margin-bottom: 1rem;
+  background-image: url(../assets/nodata.png);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center center;
+  width: 100%;
+  height: 8rem;
 }
 
 .empty-state p {
@@ -326,7 +502,7 @@ onMounted(async () => {
 }
 
 .add-first-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #10b981;
   color: white;
   border: none;
   padding: 0.75rem 2rem;

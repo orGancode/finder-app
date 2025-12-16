@@ -7,6 +7,11 @@ const routes = [
     component: () => import('../views/HomePage.vue')
   },
   {
+    path: '/profile',
+    name: 'Profile',
+    component: () => import('../views/ProfilePage.vue')
+  },
+  {
     path: '/search',
     name: 'Search',
     component: () => import('../views/SearchPage.vue')
@@ -34,4 +39,3 @@ const router = createRouter({
 })
 
 export default router
-

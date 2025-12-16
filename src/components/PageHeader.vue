@@ -1,7 +1,14 @@
 <template>
   <div class="page-header">
     <button v-if="showBack" class="back-btn" @click="handleBack">
-      <span>←</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path
+          d="M19 12H5M12 19l-7-7 7-7"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </button>
 
     <div class="header-content">
@@ -64,15 +71,19 @@ const handleBack = () => {
 }
 
 .back-btn {
-  background: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
   border: none;
-  font-size: 1.5rem;
-  color: #667eea;
-  padding: 0.5rem;
+  color: white;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .header-content {

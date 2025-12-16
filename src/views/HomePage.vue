@@ -1,180 +1,211 @@
 <template>
   <div class="home-page">
-    <!-- 顶部设置按钮 -->
-    <button class="settings-btn" @click="showSettings">
-      <span class="settings-text">设置</span>
-      <svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <path
-          d="M12 15a3 3 0 100-6 3 3 0 000 6z"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <path
-          d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </button>
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Header -->
+      <div class="header">
+        <div class="greeting">
+          <p class="greeting-text">{{ getGreeting() }},主人</p>
+          <h1 class="title">家里共收纳{{ items.length }}件</h1>
+          <h1 class="title">收纳物品</h1>
+        </div>
+        <div class="avatar" @click="showSettings">
+          <img
+            src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?ixlib=rb-1.2.1&auto=format&fit=crop&w=100&q=80"
+            alt="用户头像"
+          />
+        </div>
+      </div>
 
-    <!-- 标题区域 -->
-    <div class="header-section">
-      <h1 class="app-title">物品查找助手</h1>
-      <p class="app-subtitle">轻松记录，快速查找</p>
+      <!-- Search Bar -->
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="11" cy="11" r="8" stroke-width="2" />
+          <path d="M21 21l-4.35-4.35" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="搜索物品名称或位置..."
+          readonly
+          @focus="goToSearch"
+        />
+        <div class="barcode-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M2 6h2v12H2V6zm3 0h1v12H5V6zm2 0h2v12H7V6zm3 0h1v12h-1V6zm2 0h3v12h-3V6zm4 0h1v12h-1V6zm2 0h2v12h-2V6zm3 0h1v12h-1V6z"
+            />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-title">按位置浏览</h2>
+          <span class="view-all" @click="goToSearch">查看全部</span>
+        </div>
+        <div class="categories">
+          <div
+            v-for="category in categories"
+            :key="category.id"
+            class="category-item"
+            @click="goToSearch"
+          >
+            <div class="category-icon"></div>
+            <span class="category-name">{{ category.name }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Items -->
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-title">最近录入</h2>
+        </div>
+        <div v-if="recentItems.length > 0" class="items-grid">
+          <div
+            v-for="item in recentItems"
+            :key="item.id"
+            class="item-card"
+            @click="goToDetail(item.id)"
+          >
+            <div class="item-image">
+              <img v-if="item.thumb" :src="item.thumb" :alt="item.name" />
+              <div v-else class="item-image-placeholder">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"
+                  />
+                </svg>
+              </div>
+            </div>
+            <h3 class="item-name">{{ item.name }}</h3>
+            <div class="item-location">
+              <svg class="location-icon" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"
+                />
+              </svg>
+              <span>{{ item.location }}</span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="empty-state"></div>
+      </div>
     </div>
 
-    <!-- 主要操作按钮 -->
-    <div class="action-buttons">
-      <button class="action-btn find-btn" @click="goToSearch">
-        <svg
-          id="Layer_1"
-          fill="#FFFFFF"
-          viewBox="0 -8 72 72"
-          data-name="Layer 1"
-          xmlns="http://www.w3.org/2000/svg"
-          stroke="#FFFFFF"
-        >
-          <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-          <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
-          <g id="SVGRepo_iconCarrier">
-            <title>search</title>
-            <path
-              d="M58.73,44.35l-11-11a21.26,21.26,0,0,1-6.37,6.37l11,11a4.51,4.51,0,0,0,6.38-6.38Z"
-            ></path>
-            <path
-              d="M48,22A18,18,0,1,0,30,40,18,18,0,0,0,48,22ZM30,35.52A13.53,13.53,0,1,1,43.52,22,13.55,13.55,0,0,1,30,35.52Z"
-            ></path>
-            <path d="M19.47,22h3A7.52,7.52,0,0,1,30,14.47v-3A10.53,10.53,0,0,0,19.47,22Z"></path>
-          </g>
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <div class="nav-item active" @click="goToHome">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="12" cy="5" r="1" />
+          <circle cx="12" cy="19" r="1" />
+          <circle cx="5" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="7.5" cy="7.5" r="1" />
+          <circle cx="16.5" cy="7.5" r="1" />
+          <circle cx="7.5" cy="16.5" r="1" />
+          <circle cx="16.5" cy="16.5" r="1" />
         </svg>
-        <span class="btn-label">找</span>
-      </button>
+        <span>发现</span>
+      </div>
 
-      <button class="action-btn place-btn" @click="goToAdd">
-        <svg class="btn-icon" viewBox="0 0 100 100" fill="none">
-          <!-- 外层大盒子 -->
-          <rect x="20" y="30" width="60" height="50" rx="4" fill="white" opacity="0.3" />
-          <!-- 中层盒子 -->
-          <rect x="25" y="40" width="50" height="40" rx="3" fill="white" opacity="0.5" />
-          <!-- 内层盒子 -->
-          <rect x="30" y="50" width="40" height="30" rx="2" fill="white" opacity="0.8" />
-          <!-- 向上箭头 -->
+      <!-- Floating Add Button -->
+      <div class="floating-add-btn" @click="goToAdd">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="12" y1="5" x2="12" y2="19" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="5" y1="12" x2="19" y2="12" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <div class="nav-item" @click="goToProfile">
+        <svg viewBox="0 0 24 24" fill="currentColor">
           <path
-            d="M50 35 L50 60 M42 42 L50 35 L58 42"
-            stroke="white"
-            stroke-width="3"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+            d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
           />
         </svg>
-        <span class="btn-label">放</span>
-      </button>
+        <span>我的</span>
+      </div>
     </div>
 
-    <!-- 统计信息卡片 -->
-    <div class="stats-card">
-      <p class="stats-count">
-        已记录 <strong>{{ itemCount }}</strong> 件物品
-      </p>
-      <p class="stats-storage">
-        数据占用 <strong>{{ storageSize }}</strong>
-      </p>
+    <!-- Data Management Actions (hidden by default, accessible through settings) -->
+    <div v-if="showDataActions" class="data-modal">
+      <div class="modal-content">
+        <h3>数据管理</h3>
+        <button @click="handleExport">导出数据</button>
+        <label>
+          导入数据
+          <input
+            ref="fileInput"
+            type="file"
+            accept=".json"
+            style="display: none"
+            @change="handleImport"
+          />
+        </label>
+        <button @click="showDataActions = false">关闭</button>
+      </div>
     </div>
-
-    <!-- 数据管理按钮 -->
-    <div class="data-actions">
-      <button class="export-btn" @click="handleExport">
-        <svg class="export-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke-width="2" />
-          <polyline points="7 10 12 15 17 10" stroke-width="2" />
-          <line x1="12" y1="15" x2="12" y2="3" stroke-width="2" />
-        </svg>
-        <span>导出数据</span>
-      </button>
-
-      <label class="import-btn">
-        <span>导入数据</span>
-        <input
-          ref="fileInput"
-          type="file"
-          accept=".json"
-          style="display: none"
-          @change="handleImport"
-        />
-      </label>
-    </div>
-
-    <!-- 背景装饰几何图形 -->
-    <div class="bg-shape shape-1"></div>
-    <div class="bg-shape shape-2"></div>
-    <div class="bg-shape shape-3"></div>
-    <div class="bg-shape shape-4"></div>
-    <div class="bg-shape shape-5"></div>
-
-    <!-- 装饰星星 -->
-    <svg class="star star-1" viewBox="0 0 24 24" fill="white">
-      <path
-        d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-      />
-    </svg>
-    <svg class="star star-2" viewBox="0 0 24 24" fill="white">
-      <path
-        d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-      />
-    </svg>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { getItems, fetchItems, exportData, importData, ensureStorageReady } from '../utils/storage'
 import { useToast } from '../composables/useToast'
+import { ROOM_OPTIONS } from '@/utils/locationData'
 
 const router = useRouter()
 const { success, error } = useToast()
-const itemCount = ref(0)
 const fileInput = ref(null)
-const storageSize = ref('0 KB')
+const showDataActions = ref(false)
+const items = ref([])
 
-// 更精确计算占用大小：基于当前 items 的 JSON 字节数
-const calculateStorageSize = () => {
-  try {
-    const items = getItems() || []
-    const jsonStr = JSON.stringify(items)
-    const bytes = new TextEncoder().encode(jsonStr).length
+// 分类数据
+const categories = ROOM_OPTIONS.slice(0, 4).map(({ label, key }) => ({ name: label, id: key }))
 
-    const kb = bytes / 1024
-    const mb = kb / 1024
+// 获取最近录入的物品（最多4个）
+const recentItems = computed(() => {
+  return items.value.slice(0, 4)
+})
 
-    if (mb >= 1) {
-      return `${mb.toFixed(2)} MB`
-    }
-    return `${kb.toFixed(2)} KB`
-  } catch (error) {
-    console.error('计算存储大小失败:', error)
-    return '0 KB'
-  }
+// 获取问候语
+const getGreeting = () => {
+  const hour = new Date().getHours()
+  if (hour < 6) return '凌晨好'
+  if (hour < 9) return '早上好'
+  if (hour < 12) return '上午好'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  if (hour < 22) return '晚上好'
+  return '夜深了'
 }
 
-// 加载物品数量和存储大小
-const loadItemCount = async () => {
-  // 优先拉取服务端，失败则使用本地缓存
+// 加载物品数据
+const loadItems = async () => {
   await fetchItems()
-  const items = getItems()
-  itemCount.value = items.length
-  storageSize.value = calculateStorageSize()
+  items.value = getItems()
 }
 
 // 显示设置
 const showSettings = () => {
-  // TODO: 实现设置功能
-  success('设置功能开发中...')
+  showDataActions.value = true
 }
 
-// 跳转到查找页面
+// 跳转首页（当前页，预留给底部导航统一处理）
+const goToHome = () => {
+  router.push('/')
+}
+
+// 跳转到我的页面
+const goToProfile = () => {
+  router.push('/profile')
+}
+
+// 跳转到搜索页面
 const goToSearch = () => {
   router.push('/search')
 }
@@ -184,12 +215,13 @@ const goToAdd = () => {
   router.push('/add')
 }
 
+// 跳转到详情页面
+const goToDetail = id => {
+  router.push(`/item/${id}`)
+}
+
 // 导出数据
 const handleExport = async () => {
-  if (!confirm('确定要导出数据吗？')) {
-    return
-  }
-
   try {
     await exportData()
     success('数据导出成功！')
@@ -206,14 +238,12 @@ const handleImport = async event => {
   try {
     await importData(file)
     success('导入成功！')
-    loadItemCount()
-    // 清空文件选择
+    loadItems()
     if (fileInput.value) {
       fileInput.value.value = ''
     }
   } catch (err) {
     error('导入失败：' + err.message)
-    // 清空文件选择
     if (fileInput.value) {
       fileInput.value.value = ''
     }
@@ -222,296 +252,447 @@ const handleImport = async event => {
 
 onMounted(async () => {
   await ensureStorageReady()
-  await loadItemCount()
+  await loadItems()
 })
 </script>
 
 <style scoped>
 .home-page {
   min-height: 100vh;
+  background-color: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-bottom: 80px;
+}
+
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.5rem;
+}
+
+/* 隐藏滚动条 */
+.main-content::-webkit-scrollbar {
+  display: none;
+}
+
+.main-content {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.greeting-text {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0 0 0.25rem 0;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Search Bar */
+.search-bar {
+  position: relative;
+  margin-bottom: 2rem;
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.search-icon {
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  margin-right: 0.75rem;
+  flex-shrink: 0;
+}
+
+.search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 0.9375rem;
+  color: #1f2937;
+  background: transparent;
+}
+
+.search-input::placeholder {
+  color: #9ca3af;
+}
+
+.barcode-btn {
+  width: 32px;
+  height: 32px;
+  background: #d1fae5;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #10b981;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.barcode-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Section */
+.section {
+  margin-bottom: 2rem;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.view-all {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #10b981;
+  cursor: pointer;
+}
+
+/* Categories */
+.categories {
+  display: flex;
+  justify-content: space-between;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.category-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 2rem 1.5rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  position: relative;
-  z-index: 0;
-  overflow: hidden;
+  gap: 0.5rem;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
-/* 设置按钮 */
-.settings-btn {
-  position: absolute;
-  top: 1.5rem;
-  right: 1.5rem;
-  background: transparent;
-  border: none;
-  color: white;
+.category-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 1rem;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 1rem;
-  cursor: pointer;
-  z-index: 10;
+  justify-content: center;
+  font-size: 1.5rem;
 }
 
-.settings-text {
+.category-icon::after {
+  font-family: 'Font Awesome 6 Free';
+  font-weight: 900;
+  font-size: 1.25rem;
+}
+
+.category-item:nth-child(1) .category-icon {
+  background-color: #fed7aa;
+}
+
+.category-item:nth-child(1) .category-icon::after {
+  content: '\f4b8';
+  color: #f97316;
+}
+
+.category-item:nth-child(2) .category-icon {
+  background-color: #bfdbfe;
+}
+
+.category-item:nth-child(2) .category-icon::after {
+  content: '\f236';
+  color: #3b82f6;
+}
+
+.category-item:nth-child(3) .category-icon {
+  background-color: #e9d5ff;
+}
+
+.category-item:nth-child(3) .category-icon::after {
+  content: '\f109';
+  color: #a855f7;
+}
+
+.category-item:nth-child(4) .category-icon {
+  background-color: #a7f3d0;
+}
+
+.category-item:nth-child(4) .category-icon::after {
+  content: '\f49e';
+  color: #10b981;
+}
+
+.category-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+/* Items Grid */
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+.empty-state {
+  background: url('../assets/empty.png') no-repeat center center;
+  background-size: contain;
+  width: 100%;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-card {
+  background: white;
+  border-radius: 1rem;
+  padding: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.item-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.item-image {
+  height: 128px;
+  border-radius: 0.75rem;
+  background: #f3f4f6;
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.item-image-placeholder {
+  color: #d1d5db;
+}
+
+.item-image-placeholder svg {
+  width: 48px;
+  height: 48px;
+}
+
+.item-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 0.25rem 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-location {
+  display: flex;
+  align-items: flex-start;
+  font-size: 0.75rem;
+  color: #6b7280;
+  gap: 0.25rem;
+  line-height: 1.4;
+  min-height: 0;
+}
+
+.item-location span {
+  flex: 1;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+.location-icon {
+  width: 14px;
+  height: 14px;
+  color: #10b981;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+/* Bottom Nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  background: white;
+  border-top: 1px solid #f3f4f6;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0.75rem 1.5rem calc(0.75rem + env(safe-area-inset-bottom));
+  z-index: 100;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  color: #9ca3af;
+  transition: color 0.2s;
+}
+
+.nav-item.active {
+  color: #10b981;
+}
+
+.nav-item svg {
+  width: 24px;
+  height: 24px;
+}
+
+.nav-item span {
+  font-size: 0.625rem;
   font-weight: 500;
 }
 
-.settings-icon {
-  width: 24px;
-  height: 24px;
-}
-
-/* 标题区域 */
-.header-section {
-  text-align: center;
-  margin-bottom: 3rem;
-}
-
-.app-title {
-  font-size: 2.2rem;
-  color: white;
-  margin: 0 0 0.5rem;
-  font-weight: 600;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.app-subtitle {
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.9);
-  margin: 0;
-}
-
-/* 主要操作按钮 */
-.action-buttons {
+.floating-add-btn {
+  width: 56px;
+  height: 56px;
+  background: #10b981;
+  border-radius: 50%;
   display: flex;
-  gap: 1.5rem;
-  margin-bottom: 3rem;
-}
-
-.action-btn {
-  width: 150px;
-  height: 150px;
-  border: none;
-  border-radius: 24px;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-  cursor: pointer;
-}
-
-.action-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.find-btn {
-  background: #368ef4;
-}
-
-.place-btn {
-  background: #f6b671;
-}
-
-.btn-icon {
-  width: 80px;
-  height: 80px;
-}
-
-.btn-label {
-  font-size: 2rem;
-  font-weight: 700;
   color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 16px rgba(16, 185, 129, 0.3);
+  cursor: pointer;
+  margin-top: -2rem;
+  transition: transform 0.2s;
 }
 
-/* 统计信息卡片 */
-.stats-card {
+.floating-add-btn:active {
+  transform: scale(0.95);
+}
+
+.floating-add-btn svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* Data Modal */
+.data-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
   background: white;
-  border-radius: 20px;
-  padding: 1.5rem 2rem;
-  margin-bottom: 2rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  min-width: 320px;
+  border-radius: 1rem;
+  padding: 2rem;
+  max-width: 320px;
+  width: 90%;
+}
+
+.modal-content h3 {
+  margin: 0 0 1rem 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.modal-content button,
+.modal-content label {
+  display: block;
+  width: 100%;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  background: #f3f4f6;
+  border: none;
+  border-radius: 0.5rem;
+  color: #1f2937;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
   text-align: center;
 }
 
-.stats-count {
-  font-size: 1.1rem;
-  color: rgba(51, 51, 51, 0.7);
-  margin: 0 0 0.75rem 0;
+.modal-content button:hover,
+.modal-content label:hover {
+  background: #e5e7eb;
 }
 
-.stats-count strong {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #667eea;
-}
-
-.stats-storage {
-  font-size: 0.95rem;
-  color: #666;
-  margin: 0;
-}
-
-.stats-storage strong {
-  font-weight: 600;
-  color: #764ba2;
-}
-
-/* 数据管理按钮 */
-.data-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.export-btn,
-.import-btn {
-  background: transparent;
-  border: none;
-  color: white;
-  font-size: 0.95rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-  transition: background 0.2s;
-}
-
-.export-icon {
-  width: 20px;
-  height: 20px;
-}
-
-/* 背景装饰几何图形 */
-.bg-shape {
-  position: absolute;
-  opacity: 0.1;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.shape-1 {
-  width: 200px;
-  height: 200px;
-  background: white;
-  top: -80px;
-  left: -50px;
-  transform: rotate(43deg);
-}
-
-.shape-2 {
-  width: 150px;
-  height: 150px;
-  background: white;
-  bottom: 10%;
-  right: -30px;
-  transform: rotate(45deg);
-}
-
-.shape-3 {
-  width: 200px;
-  height: 300px;
-  background: white;
-  top: 42%;
-  right: 60%;
-  transform: rotate(53deg);
-}
-.shape-4 {
-  width: 100px;
-  height: 200px;
-  background: white;
-  top: -11%;
-  right: -13%;
-  transform: rotate(18deg);
-}
-.shape-5 {
-  width: 150px;
-  height: 100px;
-  background: white;
-  top: 24%;
-  right: 5%;
-  transform: rotate(130deg);
-}
-
-/* 装饰星星 */
-.star {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  opacity: 0.7;
-  animation: twinkle 3s infinite;
-}
-
-.star-1 {
-  bottom: 15%;
-  right: 20%;
-  width: 20px;
-  height: 20px;
-  animation-delay: 0s;
-}
-
-.star-2 {
-  bottom: 8%;
-  right: 15%;
-  width: 28px;
-  height: 28px;
-  animation-delay: 1.5s;
-}
-
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.5;
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.1) rotate(180deg);
-  }
-}
-
-/* 响应式设计 */
+/* Responsive */
 @media (max-width: 480px) {
-  .app-title {
-    font-size: 1.8rem;
+  .title {
+    font-size: 1.25rem;
   }
 
-  .action-buttons {
-    gap: 1rem;
-  }
-
-  .action-btn {
-    width: 130px;
-    height: 130px;
-  }
-
-  .btn-icon {
-    width: 70px;
-    height: 70px;
-  }
-
-  .btn-label {
-    font-size: 1.8rem;
-  }
-
-  .stats-card {
-    min-width: auto;
-    width: 100%;
-    max-width: 340px;
+  .category-icon {
+    width: 56px;
+    height: 56px;
   }
 }
 </style>

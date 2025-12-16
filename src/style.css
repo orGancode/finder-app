@@ -105,23 +105,16 @@ textarea {
   touch-action: manipulation;
 }
 
-/* 滚动条美化（桌面端） */
+/* 隐藏滚动条 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #ccc;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #999;
+* {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 [class$='-page'] {
